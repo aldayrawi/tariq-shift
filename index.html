@@ -401,19 +401,22 @@ $('board').addEventListener('click',e=>{if(skip)return;
 
 // ---- auto fill
 function attempt(S,ds,rnd){
-  const can=(n,x,d)=>{const L=shiftsOf(n,S);if(L.some(y=>y.d===d)||(S.off[n]||[]).includes(d)||new Set(L.map(y=>y.d)).size>=6)return false;
+  // Remember each person's shifts instead of searching the whole week every time; forget them when they get a new one.
+  const seen=new Map(),of=n=>{let L=seen.get(n);if(!L)seen.set(n,L=shiftsOf(n,S));return L};
+  const can=(n,x,d)=>{const L=of(n);if(L.some(y=>y.d===d)||(S.off[n]||[]).includes(d)||new Set(L.map(y=>y.d)).size>=6)return false;
     const a=d*24+x.s,b=d*24+x.e,p=P[n];if(p.fri&&a-(p.fri-24)<11)return false;
     return L.every(y=>y.d<d?a-(y.d*24+y.e)>=11:y.d*24+y.s-b>=11)};
-  const run=(n,d)=>{const h=new Set(shiftsOf(n,S).map(y=>y.d));let c=1,i=d-1;while(i>=0&&h.has(i)){c++;i--}return i<0?c+P[n].run:c};
+  const run=(n,d)=>{const h=new Set(of(n).map(y=>y.d));let c=1,i=d-1;while(i>=0&&h.has(i)){c++;i--}return i<0?c+P[n].run:c};
   let miss=0;
-  for(const role of ['S','P'])for(const d of ds){let open=S.days[d].filter(x=>!x.p&&x.r===role);
+  for(const role of ['S','P'])for(const d of ds){let open=S.days[d].filter(x=>!x.p&&x.r===role).map(x=>({x,c:PEOPLE.filter(p=>(role==='P'||p.sup)&&can(p.n,x,d))}));
     while(open.length){
-      const c=open.map(x=>({x,c:PEOPLE.filter(p=>(role==='P'||p.sup)&&can(p.n,x,d))})).sort((a,b)=>a.c.length-b.c.length)[0];
-      open=open.filter(x=>x!==c.x);if(!c.c.length){miss++;continue}
-      const sc=p=>hours(shiftsOf(p.n,S))*1.2+(p.pref===null?0:Math.abs(p.pref-c.x.s)*1.5)+(run(p.n,d)>=7?25:0)+(role==='P'&&p.sup?6:0)+Math.random()*rnd;
+      const c=open.reduce((a,b)=>b.c.length<a.c.length?b:a);
+      open=open.filter(o=>o!==c);if(!c.c.length){miss++;continue}
+      const sc=p=>hours(of(p.n))*1.2+(p.pref===null?0:Math.abs(p.pref-c.x.s)*1.5)+(run(p.n,d)>=7?25:0)+(role==='P'&&p.sup?6:0)+Math.random()*rnd;
       c.x.p=c.c.map(p=>[sc(p),p.n]).sort((a,b)=>a[0]-b[0])[0][1];
+      const n=c.x.p;seen.delete(n);open.forEach(o=>o.c=o.c.filter(p=>p.n!==n)); // one shift a day, so only this person drops out
     }}
-  const H=PEOPLE.map(p=>hours(shiftsOf(p.n,S)));let bad=0;for(const p of PEOPLE)bad+=Object.keys(check(p.n,S)).length;
+  const H=PEOPLE.map(p=>hours(of(p.n)));let bad=0;for(const p of PEOPLE)bad+=Object.keys(check(p.n,S)).length;
   return{S,miss,cost:miss*1000+bad*20+Math.max(...H)-Math.min(...H)};
 }
 function auto(ds){
