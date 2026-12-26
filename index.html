@@ -4,14 +4,14 @@
 <meta name="description" content="موقع مجاني لتوزيع شفتات الموظفين بالسحب والإفلات. بدون تسجيل، والبيانات بتضل على جهازك.">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0f0e);--ink:light-dark(#0b0b0b,#f3f5f3);--mint:light-dark(#b8f5d0,#1d5a3a);--line:light-dark(#d9dbd9,#343734);--soft:light-dark(#f1f3f1,#1b1d1b);--mut:light-dark(#575c58,#a9afaa);--bad:light-dark(#b3261e,#ff9d94);--bar:light-dark(#000,#000)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0f0e);--ink:light-dark(#0b0b0b,#f3f5f3);--sky:light-dark(#a9e2fb,#14506d);--line:light-dark(#d9dbd9,#343734);--soft:light-dark(#f1f3f1,#1b1d1b);--mut:light-dark(#575c58,#a9afaa);--bad:light-dark(#b3261e,#ff9d94);--bar:light-dark(#000,#000)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "IBM Plex Sans Arabic",Tahoma,sans-serif;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);overflow:hidden}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
-:focus-visible{outline:3px solid #2b8a57;outline-offset:2px}
+:focus-visible{outline:3px solid #0b6fa4;outline-offset:2px}
 .btn{border:1.5px solid var(--ink);border-radius:8px;padding:0 14px;font-weight:500;background:var(--bg)}
 .btn.main{background:var(--ink);color:var(--bg)}
 .btn:disabled{opacity:.35;cursor:default}
@@ -23,21 +23,31 @@ bdi,.ltr{direction:ltr;unicode-bidi:isolate}
 </style></head><body>
 
 <style>
-header{background:var(--mint);padding:12px 16px 0}
+header{position:relative;overflow:hidden;padding:12px 16px 0;background:linear-gradient(112deg,light-dark(#86d0f3,#0d3f58) 0%,light-dark(#aee4fb,#155672) 30%,light-dark(#e3f7ff,#2a7a9c) 46%,light-dark(#b4e6fc,#175b79) 58%,light-dark(#7fcbf0,#0c3b53) 100%)}
+header>*{position:relative}
+header::before{content:"";position:absolute;inset:0 auto 0 0;width:34%;background:linear-gradient(100deg,#fff0,light-dark(#ffffff80,#ffffff1c),#fff0);animation:shine 9s ease-in-out infinite}
+@keyframes shine{0%,55%{transform:translateX(-110%)}100%{transform:translateX(400%)}}
+#sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+#sum>*{background:light-dark(#ffffffb0,#00000045);border-radius:8px;padding:5px 8px;text-align:start;min-height:52px;line-height:1.2;font-size:13px}
+#sum b{display:block;font-size:19px}
+#sum button{text-decoration:underline;text-underline-offset:3px}
+#sum .bad{background:var(--bad);color:var(--bg)}
+#wk{min-height:36px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);font-size:16px;padding:0 8px;max-width:100%}
 .top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
 h1{font-size:22px;line-height:1.15;margin:0}
 .top small{font-size:14px;display:block}
-.acts{display:flex;gap:6px;flex-wrap:wrap}.acts .btn{padding:0 10px}
-.stat{display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px;min-height:36px}
-.stat button{min-height:36px;text-decoration:underline;font-weight:700;padding:0}
+.acts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px}.acts .btn{padding:0 11px;flex:none}
+.stat{display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px;min-height:34px}
+.stat button{min-height:34px;text-decoration:underline;font-weight:700;padding:0}
 #days{display:flex;gap:4px;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
 #days button{flex:1 0 62px;border-radius:8px 8px 0 0;padding:5px 4px;line-height:1.25;font-size:14px}
 #days b{display:block;font-size:15px}
 #days [aria-selected=true]{background:var(--bg);font-weight:700}
 </style>
 <header>
-<div class="top"><div><h1 id="ttl"></h1><small id="sub"></small></div>
-<div class="acts"><button class="btn" id="undo" disabled>تراجع</button><button class="btn" id="fill">وزّع الباقي</button><button class="btn" id="more">تصدير</button><button class="btn main" id="set">الإعدادات</button></div></div>
+<div class="top"><div><h1 id="ttl"></h1><small id="sub"></small><select id="wk" aria-label="الأسبوع"></select></div>
+<div class="acts"><button class="btn" id="undo" disabled>تراجع</button><button class="btn" id="fill">وزّع الباقي</button><button class="btn" id="nw">أسبوع جديد</button><button class="btn" id="more">PDF</button><button class="btn main" id="set">الإعدادات</button></div></div>
+<div id="sum"></div>
 <div class="stat"><span id="left" role="status">جاري التحميل…</span><button id="warns"></button></div>
 <div id="days" role="tablist" aria-label="الأيام"></div>
 </header>
@@ -52,14 +62,14 @@ h1{font-size:22px;line-height:1.15;margin:0}
 @media(min-width:620px){.slots{grid-template-columns:1fr 1fr}}
 .slot{display:flex;align-items:stretch;border:1.5px dashed var(--mut);border-radius:8px;min-height:48px;overflow:hidden}
 .slot.full{border:1.5px solid var(--ink);background:var(--soft)}
-.slot.over{background:var(--mint);border:2px solid var(--ink)}
+.slot.over{background:var(--sky);border:2px solid var(--ink)}
 .slot .put{flex:1;text-align:start;padding:4px 10px;color:var(--mut)}
 .slot.full .put{color:var(--ink);font-weight:500;line-height:1.25;user-select:none;-webkit-user-select:none}
 .put em{display:block;font-style:normal;font-size:13px;color:var(--bad);font-weight:500}
 .grip{width:40px;touch-action:none;cursor:grab;display:grid;place-items:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .grip svg{pointer-events:none}
 .ed{width:44px;font-size:20px;border-inline-start:1px solid var(--line)}
-.pick .slot:not(.full){border-color:var(--ink);background:var(--mint)}
+.pick .slot:not(.full){border-color:var(--ink);background:var(--sky)}
 .pick .slot:not(.full) .put{color:var(--ink)}
 #add{margin-top:8px;width:100%}
 .scroll{overflow-x:auto}
@@ -67,14 +77,14 @@ table{border-collapse:collapse;font-size:13px;width:100%;min-width:760px}
 th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:start;vertical-align:top}
 thead th{background:#000;color:#fff}
 .name{position:sticky;inset-inline-start:0;background:var(--bg);width:120px;font-weight:700}
-thead .name{background:#000}
+thead .name{background:#000}tfoot td{font-weight:700;border-top:1.5px solid var(--ink)}
 td.bad{color:var(--bad);font-weight:700}td i{font-style:normal;color:var(--mut)}
 </style>
 <main id="board"></main>
 
 <style>
 #tray{border-top:2px solid var(--ink);background:var(--bg);padding:8px 0 10px}
-#tray.over{background:var(--mint)}
+#tray.over{background:var(--sky)}
 .th{display:flex;gap:8px;align-items:center;padding:0 16px 8px}
 .th input{flex:1;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px}
 #sel{padding:0 16px 8px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px}
@@ -101,12 +111,12 @@ dialog h2{margin:0 0 12px;font-size:20px}
 dialog label{font-size:14px;display:grid;gap:4px}
 dialog input,dialog select{min-height:44px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);padding:0 10px;font-size:16px;width:100%}
 .danger{color:var(--bad);border-color:var(--bad)}
-.pl{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0}.pl label{display:flex;align-items:center;gap:6px;white-space:nowrap}.pl input[type=checkbox]{width:22px;min-height:22px;accent-color:#2b8a57}dialog textarea{font:inherit;font-size:16px;width:100%;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);color:inherit;padding:8px 10px}dialog p{margin:0 0 12px}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0}.pl label{display:flex;align-items:center;gap:6px;white-space:nowrap}.pl input[type=checkbox]{width:22px;min-height:22px;accent-color:#0b6fa4}dialog textarea{font:inherit;font-size:16px;width:100%;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);color:inherit;padding:8px 10px}dialog p{margin:0 0 12px}
 dialog ul{margin:0 0 12px;padding:0;list-style:none}dialog li{border-top:1px solid var(--line);padding:8px 0}
 .dd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dd button[aria-pressed=true]{background:var(--bad);color:var(--bg);border-color:var(--bad)}
 </style>
 <aside id="tray" aria-label="الموظفين">
-<div class="th"><input id="q" type="search" placeholder="دوّر على موظف" aria-label="دوّر على موظف" autocomplete="off"></div>
+<div class="th"><input id="q" type="search" placeholder="دوّر على موظف" aria-label="دوّر على موظف" autocomplete="off"><button class="btn main" data-team>موظف جديد</button></div>
 <div id="sel" hidden></div>
 <div id="people"></div>
 </aside>
@@ -122,10 +132,47 @@ const plus=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d
 let DAYS=[],PEOPLE=[],P={};
 // start-end x count, S = supervisor
 const tpl=t=>{let i=0;return t.split(' ').flatMap(x=>{const m=x.match(/^(\d+)-(\d+)(S?)(?:x(\d+))?$/);return Array.from({length:+(m[4]||1)},()=>({id:'s'+i++,s:+m[1],e:+m[2],r:m[3]||'P',p:null}))})};
-const KEY='shifts-v1';
-const NAMES='سامر,ليلى,كريم,نور,طارق,هبة,رامي,دانا,باسل,جنى'.split(',');
-function sample(){const t=new Date();t.setDate(t.getDate()+(6-t.getDay()));
-  return{team:'فريق تجريبي',site:'',start:iso(t),demo:true,off:{},people:NAMES.map((n,i)=>({n,pref:null,fri:0,run:0,sup:i<3})),days:Array.from({length:7},()=>tpl('8-16S 8-16x2 10-18 16-24S 16-24x2'))}}
+const KEY='shifts-v1',KEYW='shifts-weeks';
+let weeks={}; // every other week, by its first day
+// name | usual start hour | end hour on the day before this week (0 = off) | days worked in a row before it | S = supervisor
+const TEAM=`Abdel Rahman Qidan|16|24|1|S
+Abdoul Kareem Zahedah|11|18|1
+Abdulraheem Abusafat|10|0|0
+Adel Shanableh|11|17|6
+Ahmad Hasan|9|24|3
+Ahmad Hasan khattab|11|18|4
+Ahmed Qadah|13|23|1
+Ammar Ghaith|10|17|7
+Aseel Alhamdan|10|22|7
+Aws Alomari||0|0
+Fares Alnaser|14|15|7
+Faris Rayyan|11|24|1
+Ghazal Swelmiyeen|11|15|4
+Lamees Alhadi|16|24|7
+Lynn Abusalah|10|0|0
+Majed Usta|15|17|2
+Malek Sawafta|10|17|2|S
+Mohammad Alqawaqneh|12|0|0
+Mohammad Noufal|13|0|0
+Muayad Abdel Rahman|8|0|0
+Munther Ibrahim|13|22|4
+Omar Salman|12|15|2
+Owen Swelmiyeen|12|23|4
+Qusai Younes|11|16|2
+Rasmea Altaweel|8|0|0
+Sara Bnayyan|10|19|2
+Suhaib Al issawi|12|0|0
+Tabarak Abuaisheh|10|17|7
+Wasan Alswealmeen|9|24|7
+Yara Saleh|13|23|1
+Yazan Basheer|12|16|5
+Yousef Alsaid Ahmad|9|0|0|S`;
+// Shifts: start-end, S = supervisor, x = how many
+const SAT='8-16S 8-14x2 8-15x3 8-16x2 9-16 10-17x6 11-19x3 11-20x3 12-22 13-22 15-22 16-24S 17-23x2 17-24x3 18-24';
+const REST='8-16S 8-15x4 8-16 10-17x5 10-19 10-21 11-21 12-22 13-22 13-23 14-23x2 16-24S 16-24x2 17-24x2';
+// Allowed hours per day, from the original schedule. Editable on the page.
+const CAPS=[230,194,194,194,194,194,194];
+function sample(){return{team:'Kangaroo',site:'MCE-Tariq',start:'2026-12-26',demo:false,off:{},caps:[...CAPS],people:TEAM.split('\n').map(l=>{const a=l.split('|');return{n:a[0],pref:a[1]?+a[1]:null,fri:+a[2],run:+a[3],sup:a[4]==='S'}}),days:Array.from({length:7},(_,i)=>tpl(i?REST:SAT))}}
 let st=sample();
 function sync(){DAYS=Array.from({length:7},(_,i)=>{const d=plus(st.start,i);return[WD[d.getDay()],d.getDate()+'/'+(d.getMonth()+1)]});PEOPLE=st.people;P=Object.fromEntries(PEOPLE.map(p=>[p.n,p]))}
 sync();
@@ -144,7 +191,7 @@ function check(n,S=st){ // {shiftKey:[messages]}
     else if(x.d!==pd&&gap<11)add(x,'راحة '+num(gap)+' ساعات بس');
     if(x.d!==ld){run=x.d===ld+1?run+1:1;ld=x.d;if(run>=7)add(x,run+' أيام ورا بعض')}
     if((S.off[n]||[]).includes(x.d))add(x,'طالب أوف');
-    if(x.r==='S'&&!p.sup)add(x,'مش مشرف');
+    if(x.r==='S'&&!p.sup)add(x,'مش Supervisor');
     end=Math.max(end,x.d*24+x.e);pd=x.d;
   }
   return out;
@@ -152,13 +199,19 @@ function check(n,S=st){ // {shiftKey:[messages]}
 let W={};
 const scan=()=>{W={};for(const p of PEOPLE)Object.assign(W,check(p.n))};
 
+const dayH=i=>({n:st.days[i].length,on:st.days[i].filter(x=>x.p).length,all:hours(st.days[i]),done:hours(st.days[i].filter(x=>x.p)),cap:st.caps[i]});
+const weekH=()=>DAYS.map((_,i)=>dayH(i)).reduce((a,b)=>({n:a.n+b.n,on:a.on+b.on,all:a.all+b.all,done:a.done+b.done,cap:a.cap+b.cap}));
+function sums(){const h=day<7?dayH(day):weekH(),left=h.cap-h.done,gap=h.cap-h.all;
+  $('sum').innerHTML=`<div>الشفتات<b><bdi>${h.on} / ${h.n}</bdi></b></div><div>مجموع الساعات<b>${num(h.all)}</b></div><button id="capb">المسموح<b>${num(h.cap)}</b></button><div class="${left<0?'bad':''}">${left<0?'زايد':'ضايل'}<b>${num(Math.abs(left))}</b></div>`;
+  return gap>0?'، وفي '+num(gap)+' ساعة مسموحة بدون شفت':gap<0?'، والشفتات أكثر من المسموح بـ '+num(-gap)+' ساعة':''}
 function render(){
   if(drag?.on)return;
   sync();if(sel&&!P[sel])sel=null;scan();
-  $('ttl').textContent=st.team||'جدول الشفتات';$('sub').textContent=(st.site?st.site+'، ':'')+'من '+DAYS[0][1]+' لـ '+DAYS[6][1]+(st.demo?'، هاد مثال: ابدأ من الإعدادات':'');document.title=st.team||'جدول الشفتات';
+  $('ttl').textContent=st.team||'جدول الشفتات';$('sub').textContent=st.site;document.title=st.team||'جدول الشفتات';
   const open=st.days.map(d=>d.filter(x=>!x.p).length),tot=open.reduce((a,b)=>a+b,0);
   $('days').innerHTML=[...DAYS.map((d,i)=>`<button role="tab" data-day="${i}" aria-selected="${day===i}"><b>${d[0]}</b>${open[i]?'ضايل '+open[i]:'كامل'}</button>`),`<button role="tab" data-day="7" aria-selected="${day===7}"><b>الأسبوع</b>الكل</button>`].join('');
-  const all=st.days.flat().length;$('left').textContent=!all?'ما في شفتات لسا':tot?'ضايل '+tot+' شفت من '+all:'كل الشفتات موزعة';
+  const D0=day<7?st.days[day]:st.days.flat(),op=D0.filter(x=>!x.p).length;$('left').textContent=(!D0.length?'ما في شفتات لسا':op?'ضايل '+op+' شفت بدون موظف':'كل الشفتات موزعة')+sums();
+  const ws=[...new Set([...Object.keys(weeks),st.start])].sort();$('wk').innerHTML=ws.map(w=>{const a=plus(w,0),b=plus(w,6);return`<option value="${w}" ${w===st.start?'selected':''}>${a.getDate()}/${a.getMonth()+1} لـ ${b.getDate()}/${b.getMonth()+1}</option>`}).join('');
   const wc=Object.keys(W).length;$('warns').textContent=wc?'التنبيهات: '+wc:'';$('undo').disabled=!hist.length;
   document.body.classList.toggle('week',day===7);document.body.classList.toggle('pick',!!sel);
   day===7?week():board();tray();
@@ -166,18 +219,18 @@ function render(){
 function board(){
   const g=new Map();
   [...st.days[day]].sort((a,b)=>a.s-b.s||(a.r==='S'?-1:0)-(b.r==='S'?-1:0)||a.e-b.e).forEach(x=>{const k=x.s+'|'+x.e+'|'+x.r;g.has(k)||g.set(k,[]);g.get(k).push(x)});
-  $('board').innerHTML=[...g.values()].map(L=>`<section class="grp"><div><h2><bdi>${rng(L[0])}</bdi></h2><p>${L[0].r==='S'?'مشرف':'موظف'}</p></div><div class="slots">${L.map(x=>{const w=W[day+x.id];
+  $('board').innerHTML=[...g.values()].map(L=>`<section class="grp"><div><h2><bdi>${rng(L[0])}</bdi></h2><p>${L[0].r==='S'?'Supervisor':'Picker'}</p></div><div class="slots">${L.map(x=>{const w=W[day+x.id];
     return `<div class="slot ${x.p?'full':''}" data-slot="${esc(x.id)}">${x.p?`<span class="grip" data-from="${esc(x.id)}" aria-hidden="true"><svg width="14" height="20" fill="currentColor"><circle cx="3" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="3" cy="10" r="2"/><circle cx="11" cy="10" r="2"/><circle cx="3" cy="17" r="2"/><circle cx="11" cy="17" r="2"/></svg></span>`:''}<button class="put" ${x.p?`data-from="${esc(x.id)}"`:''}>${x.p?`<bdi>${esc(x.p)}</bdi>${w?`<em>${esc(w.join('، '))}</em>`:''}`:'اسحب موظف لهون'}</button><button class="ed" data-ed="${esc(x.id)}" aria-label="تعديل الشفت">⋯</button></div>`}).join('')}</div></section>`).join('')+'<button class="btn" id="add">ضيف شفت</button>'+(st.days[day].length?'<button class="btn" id="cp" style="width:100%;margin-top:8px">انسخ شفتات هاليوم لكل الأيام</button>':'');
 }
 function week(){
   $('board').innerHTML=`<div class="scroll"><table><thead><tr><th class="name">الموظف</th>${DAYS.map(d=>`<th>${d[0]}</th>`).join('')}<th>الساعات</th></tr></thead><tbody>${PEOPLE.map(p=>{const L=shiftsOf(p.n);
-    return `<tr><td class="name"><bdi>${esc(p.n)}</bdi></td>${DAYS.map((_,i)=>{const c=L.filter(x=>x.d===i);return `<td class="${c.some(x=>W[i+x.id])?'bad':''}">${c.length?c.map(x=>`<bdi>${rng(x)}</bdi>${x.r==='S'?' (مشرف)':''}`).join('<br>'):'<i>أوف</i>'}</td>`}).join('')}<td><b>${num(hours(L))}</b></td></tr>`}).join('')}</tbody></table></div>`;
+    return `<tr><td class="name"><bdi>${esc(p.n)}</bdi></td>${DAYS.map((_,i)=>{const c=L.filter(x=>x.d===i);return `<td class="${c.some(x=>W[i+x.id])?'bad':''}">${c.length?c.map(x=>`<bdi>${rng(x)}</bdi>${x.r==='S'?' (Sup)':''}`).join('<br>'):'<i>أوف</i>'}</td>`}).join('')}<td><b>${num(hours(L))}</b></td></tr>`}).join('')}</tbody><tfoot>${[['الشفتات',h=>h.n],['الساعات',h=>num(h.all)],['المسموح',h=>num(h.cap)],['ضايل',h=>num(h.cap-h.done)]].map(([t,g])=>`<tr><td class="name">${t}</td>${DAYS.map((_,i)=>{const h=dayH(i);return`<td class="${t==='ضايل'&&h.cap<h.done?'bad':''}"><bdi>${g(h)}</bdi></td>`}).join('')}<td><bdi>${g(weekH())}</bdi></td></tr>`).join('')}</tfoot></table></div>`;
 }
 function tray(){
   if(day===7)return;
   const sc=$('people').scrollLeft,k=q.trim().toLowerCase();
   const L=PEOPLE.filter(p=>p.n.toLowerCase().includes(k)).map(p=>{const s=shiftsOf(p.n),t=s.filter(x=>x.d===day);return{p,s,t,h:hours(s),off:(st.off[p.n]||[]).includes(day)}}).sort((a,b)=>(!!a.t.length+a.off*2)-(!!b.t.length+b.off*2)||a.h-b.h);
-  $('people').innerHTML=L.map(o=>`<button class="per ${o.t.length?'busy':''} ${o.off?'off':''}" data-p="${esc(o.p.n)}" aria-pressed="${sel===o.p.n}"><bdi>${esc(o.p.n)}</bdi><span>${o.off?'طالب أوف':o.t.length?`<bdi style="display:inline">${rng(o.t[0])}</bdi>`:o.s.length+' شفت، '+num(o.h)+' س'}${o.p.sup?' · مشرف':''}</span></button>`).join('')||(PEOPLE.length?'<p>ما في موظف بهالاسم</p>':'<button class="btn" data-team>ضيف موظفين</button>');
+  $('people').innerHTML=L.map(o=>`<button class="per ${o.t.length?'busy':''} ${o.off?'off':''}" data-p="${esc(o.p.n)}" aria-pressed="${sel===o.p.n}"><bdi>${esc(o.p.n)}</bdi><span>${o.off?'طالب أوف':o.t.length?`<bdi style="display:inline">${rng(o.t[0])}</bdi>`:o.s.length+' شفت، '+num(o.h)+' س'}${o.p.sup?' · Sup':''}</span></button>`).join('')||(PEOPLE.length?'<p>ما في موظف بهالاسم</p>':'<button class="btn" data-team>ضيف موظفين</button>');
   $('people').scrollLeft=sc;
   $('sel').hidden=!sel;
   if(sel)$('sel').innerHTML=`<span>اضغط على شفت لتحط <b><bdi>${esc(sel)}</bdi></b></span><button class="btn" id="offb">أيام الأوف</button>`;
@@ -190,7 +243,7 @@ function change(fn){
   hist.push(b);if(hist.length>60)hist.shift();render();save();
 }
 let warned=false;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch{if(!warned){warned=true;toast('المتصفح مانع الحفظ، نزّل نسخة احتياطية قبل ما تسكر')}}}
+function save(){try{localStorage.setItem(KEYW,JSON.stringify(weeks));localStorage.setItem(KEY,JSON.stringify(st))}catch{if(!warned){warned=true;toast('المتصفح مانع الحفظ، نزّل نسخة احتياطية قبل ما تسكر')}}}
 // Everything read from storage or a backup file passes through here.
 function clean(o){
   if(!o||!Array.isArray(o.people)||!Array.isArray(o.days)||o.days.length!==7||!/^\d{4}-\d\d-\d\d$/.test(o.start))throw Error('bad file');
@@ -198,9 +251,11 @@ function clean(o){
   for(const p of o.people){const n=String(p?.n??'').trim().slice(0,60);if(!n||seen.has(n))continue;seen.add(n);people.push({n,pref:num(p.pref??null,null),fri:num(p.fri??0,0),run:num(p.run??0,0),sup:!!p.sup})}
   const days=o.days.map((a,d)=>(Array.isArray(a)?a:[]).filter(x=>x&&isFinite(x.s)&&isFinite(x.e)&&+x.s>=0&&+x.s<24&&+x.e>+x.s&&+x.e<=48).map((x,i)=>({id:'d'+d+'i'+i,s:+x.s,e:+x.e,r:x.r==='S'?'S':'P',p:seen.has(x.p)?x.p:null})));
   const off={};for(const n of seen){const a=Object.hasOwn(o.off||{},n)?o.off[n]:0;if(Array.isArray(a))off[n]=a.map(Number).filter(i=>i>=0&&i<7)}
-  return{team:String(o.team??'').slice(0,60),site:String(o.site??'').slice(0,60),start:o.start,demo:!!o.demo,off,people,days};
+  return{team:String(o.team??'').slice(0,60),site:String(o.site??'').slice(0,60),start:o.start,demo:!!o.demo,caps:CAPS.map((c,i)=>Math.max(0,num(o.caps?.[i]??c,c))),off,people,days};
 }
 
+const cleanW=o=>{const w={};for(const x of Object.values(o||{}))try{const c=clean(x);w[c.start]=c}catch{}return w};
+function open(w){if(w===st.start||!weeks[w])return;weeks[st.start]=st;st=weeks[w];delete weeks[w];hist=[];sel=null;day=0;save();render()}
 // ---- placing people
 const find=id=>st.days[day].find(x=>x.id===id);
 function place(n,to,from){change(()=>{
@@ -254,7 +309,7 @@ const ti=h=>f(h).padStart(5,'0');
 function edit(id){
   const x=id?find(id):{s:9,e:17,r:'P',p:null};
   show(`<h2>${id?'تعديل الشفت':'شفت جديد'}</h2><div class="col"><div class="two"><label>من<input id="e-s" type="time" value="${ti(x.s)}"></label><label>لـ<input id="e-e" type="time" value="${ti(x.e)}"></label></div>
-  <label>الوظيفة<select id="e-r"><option value="P">موظف</option><option value="S" ${x.r==='S'?'selected':''}>مشرف</option></select></label>
+  <label>الوظيفة<select id="e-r"><option value="P">Picker</option><option value="S" ${x.r==='S'?'selected':''}>Supervisor</option></select></label>
   <label>الموظف<select id="e-p"><option value="">فاضي</option>${PEOPLE.map(p=>`<option ${p.n===x.p?'selected':''}>${esc(p.n)}</option>`).join('')}</select></label>${id?'':'<label>كم شفت بنفس الوقت؟<input id="e-c" type="number" inputmode="numeric" min="1" max="30" value="1"></label>'}
   <button class="btn main" data-ok="${esc(id||'')}">احفظ</button>${id?`<button class="btn danger" data-del="${esc(id)}">احذف الشفت</button>`:''}<button class="btn" data-x>إلغاء</button></div>`);
 }
@@ -269,15 +324,19 @@ D.addEventListener('click',e=>{
   else if(d.off!==undefined){const i=+d.off;change(()=>{const a=st.off[d.n]||[];st.off[d.n]=a.includes(i)?a.filter(x=>x!==i):[...a,i]});offs(d.n)}
   else if(d.fill){D.close();auto(d.fill==='day'?[day]:[0,1,2,3,4,5,6])}
   else if(d.clear){D.close();change(()=>(d.clear==='day'?[day]:[0,1,2,3,4,5,6]).forEach(i=>st.days[i].forEach(x=>x.p=null)));toast('تفضى، بتقدر تعمل تراجع')}
-  else if(d.pdf)paper(d.pdf==='day');
+  else if(d.pdf)pdf(d.pdf==='day',b);
+  else if(d.print)paper(day<7);
   else if(d.act)acts[d.act](b);
   else if(d.copy)copy();
   else if(d.go){D.close();day=+d.go;render()}
 });
 $('fill').onclick=()=>show(`<h2>وزّع الشفتات الفاضية</h2><p>بعبّي الفاضي بس وما بغير اللي حطيته. بحترم أيام الأوف و11 ساعة راحة، وبقرّب الساعات من بعض.</p><div class="col">${day<7?`<button class="btn main" data-fill="day">يوم ${DAYS[day][0]}</button>`:''}<button class="btn ${day<7?'':'main'}" data-fill="week">كل الأسبوع</button>${day<7?`<button class="btn danger" data-clear="day">فضّي يوم ${DAYS[day][0]}</button>`:''}<button class="btn danger" data-clear="week">فضّي كل الأسبوع</button><button class="btn" data-x>إلغاء</button></div>`);
-$('more').onclick=()=>show(`<h2>تصدير الجدول</h2><div class="col">${day<7?`<button class="btn main" data-pdf="day">طباعة أو PDF ليوم ${DAYS[day][0]}</button>`:''}<button class="btn" data-pdf="week">طباعة أو PDF للأسبوع</button>${day<7?`<button class="btn" data-copy="1">انسخ يوم ${DAYS[day][0]} كنص</button>`:''}<button class="btn" data-x>إلغاء</button></div>`);
+$('more').onclick=()=>show(`<h2>PDF وتصدير</h2><div class="col">${day<7?`<button class="btn main" data-pdf="day">PDF ليوم ${DAYS[day][0]}</button>`:''}<button class="btn" data-pdf="week">PDF للأسبوع</button><button class="btn" data-print="1">اطبع</button>${day<7?`<button class="btn" data-copy="1">انسخ يوم ${DAYS[day][0]} كنص</button>`:''}<button class="btn" data-x>إلغاء</button></div>`);
 $('warns').onclick=()=>show(`<h2>التنبيهات</h2><ul>${st.days.flatMap((d,i)=>d.filter(x=>W[i+x.id]).map(x=>`<li><b><bdi>${esc(x.p)}</bdi></b> ${DAYS[i][0]} <bdi>${rng(x)}</bdi><br>${esc(W[i+x.id].join('، '))} <button data-go="${i}" style="text-decoration:underline">روح لليوم</button></li>`)).join('')}</ul><button class="btn main" data-x style="width:100%">تم</button>`);
 $('set').onclick=()=>settings();
+$('nw').onclick=()=>acts.next();
+$('sum').onclick=e=>{if(e.target.closest('#capb'))caps()};
+$('wk').onchange=e=>open(e.target.value);
 $('undo').onclick=()=>{if(hist.length){st=JSON.parse(hist.pop());render();save()}};
 $('days').onclick=e=>{const b=e.target.closest('[data-day]');if(b){day=+b.dataset.day;$('board').scrollTop=0;render()}};
 $('q').oninput=e=>{q=e.target.value;tray()};
@@ -312,8 +371,29 @@ function auto(ds){
 // ---- export
 const rows=i=>[...st.days[i]].sort((a,b)=>a.s-b.s||b.e-a.e);
 const offOf=i=>PEOPLE.filter(p=>!st.days[i].some(x=>x.p===p.n)).map(p=>p.n);
+const load=u=>new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=j;document.head.append(s)});
+const EN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+async function pdf(one,b){
+  // The PDF font has Latin letters only, so Arabic names go through the print window, which can also save a PDF.
+  if(/[^\x20-\xff]/.test(st.team+st.site+PEOPLE.map(p=>p.n).join('')))return paper(one);
+  const old=b.textContent;b.disabled=true;b.textContent='بجهز الملف…';
+  try{
+    if(!window.jspdf)await load('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+    if(!window.jspdf.jsPDF.API.autoTable)await load('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js');
+  }catch{b.disabled=false;b.textContent=old;return paper(one)}
+  const o=new window.jspdf.jsPDF({unit:'pt',format:'a4',orientation:one?'p':'l'}),dt=i=>plus(st.start,i),sh=i=>EN[dt(i).getDay()]+' '+dt(i).getDate(),lg=i=>EN[dt(i).getDay()]+' '+dt(i).getDate()+' '+MO[dt(i).getMonth()]+' '+dt(i).getFullYear();
+  const h=one?dayH(day):weekH(),tot='Shifts: '+h.n+'   Hours: '+num(h.all)+'   Allowed: '+num(h.cap)+'   '+(h.cap<h.done?'Over: ':'Left: ')+num(Math.abs(h.cap-h.done));
+  o.setFont('helvetica','bold').setFontSize(18).text(st.team||'Schedule',36,42);
+  o.setFont('helvetica','normal').setFontSize(11).text((one?lg(day):lg(0)+' - '+lg(6))+(st.site?' at '+st.site:''),36,59).text(tot,36,75);
+  const base={startY:84,margin:{left:36,right:36,top:36,bottom:28},theme:'grid',headStyles:{fillColor:0,textColor:255},footStyles:{fillColor:[205,238,252],textColor:0},showFoot:'lastPage',styles:{fontSize:one?10:7.5,cellPadding:one?4.2:2.1,textColor:0,lineColor:190,lineWidth:.5}};
+  if(one){o.autoTable({...base,head:[['#','Name','Shift','Hours','Role']],body:rows(day).map((x,i)=>[i+1,x.p||'OPEN',rng(x),num(x.e-x.s),x.r==='S'?'Supervisor':'Picker'])});
+    const L=offOf(day),t=o.splitTextToSize('Off ('+L.length+'): '+(L.join(', ')||'-'),523);let y=o.lastAutoTable.finalY+18;if(y+t.length*12>820){o.addPage();y=42}o.setFontSize(10).text(t,36,y)}
+  else o.autoTable({...base,head:[['Name',...DAYS.map((_,i)=>sh(i)),'Hours']],body:PEOPLE.map(p=>{const L=shiftsOf(p.n);return[p.n,...DAYS.map((_,i)=>L.filter(x=>x.d===i).map(x=>rng(x)+(x.r==='S'?' (S)':'')).join('\n')||'Off'),num(hours(L))]}),
+    foot:[['Hours / allowed',...DAYS.map((_,i)=>{const d=dayH(i);return num(d.done)+' / '+num(d.cap)}),num(h.done)+' / '+num(h.cap)]]});
+  o.save(one?'Schedule '+lg(day)+'.pdf':'Schedule week '+lg(0)+'.pdf');b.disabled=false;b.textContent=old;D.close();toast('نزل ملف الـPDF');
+}
 function paper(one){
-  const h=(st.team||'جدول الشفتات')+(st.site?' - '+st.site:''),role=x=>x.r==='S'?'مشرف':'موظف';
+  const h=(st.team||'جدول الشفتات')+(st.site?' - '+st.site:''),role=x=>x.r==='S'?'Supervisor':'Picker';
   $('print').innerHTML=one?`<h1>${esc(h)}</h1><p>${DAYS[day][0]} ${DAYS[day][1]}</p><table><thead><tr><th>#</th><th>الموظف</th><th>الشفت</th><th>الوظيفة</th></tr></thead><tbody>${rows(day).map((x,i)=>`<tr><td>${i+1}</td><td><b><bdi>${esc(x.p||'فاضي')}</bdi></b></td><td><bdi class="ltr">${rng(x)}</bdi></td><td>${role(x)}</td></tr>`).join('')}</tbody></table><p><b>أوف:</b> ${esc(offOf(day).join('، '))||'ما في'}</p>`
   :`<h1>${esc(h)}</h1><p>من ${DAYS[0][1]} لـ ${DAYS[6][1]}</p><table><thead><tr><th>الموظف</th>${DAYS.map(d=>`<th>${d[0]} ${d[1]}</th>`).join('')}<th>الساعات</th></tr></thead><tbody>${PEOPLE.map(p=>{const L=shiftsOf(p.n);return`<tr><td><b><bdi>${esc(p.n)}</bdi></b></td>${DAYS.map((_,i)=>`<td>${L.filter(x=>x.d===i).map(x=>`<bdi class="ltr">${rng(x)}</bdi>`).join('<br>')||'أوف'}</td>`).join('')}<td>${num(hours(L))}</td></tr>`}).join('')}</tbody></table>`;
   $('print').style.setProperty('--ps',one?'13px':'10px');
@@ -321,37 +401,43 @@ function paper(one){
   D.close();setTimeout(()=>window.print(),50);
 }
 async function copy(){
-  const t='دوام '+DAYS[day][0]+' '+DAYS[day][1]+'\n'+rows(day).map(x=>rng(x)+'  '+(x.p||'فاضي')+(x.r==='S'?' (مشرف)':'')).join('\n')+'\n\nأوف: '+offOf(day).join('، ');
+  const t='دوام '+DAYS[day][0]+' '+DAYS[day][1]+'\n'+rows(day).map(x=>rng(x)+'  '+(x.p||'فاضي')+(x.r==='S'?' (Supervisor)':'')).join('\n')+'\n\nأوف: '+offOf(day).join('، ');
   try{await navigator.clipboard.writeText(t);D.close();toast('انتسخ، الصقه وين ما بدك')}catch{toast('ما قدرت أنسخ')}
 }
 
 // ---- settings, team, weeks, backup
 function settings(){show(`<h2>الإعدادات</h2><div class="col">
   <label>اسم الفريق<input id="s-t" value="${esc(st.team)}" maxlength="60"></label><label>المكان (اختياري)<input id="s-p" value="${esc(st.site)}" maxlength="60"></label><label>أول يوم بالأسبوع<input id="s-d" type="date" value="${st.start}"></label>
-  <button class="btn main" data-act="keep">احفظ</button><button class="btn" data-act="team">الموظفين (${PEOPLE.length})</button><button class="btn" data-act="next">ابدأ أسبوع جديد</button><button class="btn" data-act="down">نزّل نسخة احتياطية</button><button class="btn" data-act="up">افتح نسخة احتياطية</button><button class="btn danger" data-act="zero">ابدأ من الصفر</button><button class="btn" data-x>إلغاء</button></div>
+  <button class="btn main" data-act="keep">احفظ</button><button class="btn" data-act="team">الموظفين (${PEOPLE.length})</button><button class="btn" data-act="capd">الساعات المسموحة</button><button class="btn" data-act="down">نزّل نسخة احتياطية</button><button class="btn" data-act="up">افتح نسخة احتياطية</button><button class="btn danger" data-act="zero">ابدأ من الصفر</button><button class="btn" data-x>إلغاء</button></div>
   <p style="margin:12px 0 0;font-size:14px">بياناتك محفوظة بمتصفحك على هالجهاز بس، وما بتنبعت لأي مكان. نزّل نسخة احتياطية عشان ما تضيع أو عشان تنقلها لجهاز ثاني.</p>`)}
-function team(){show(`<h2>الموظفين</h2><div class="col"><label>ضيف أسماء، كل اسم بسطر<textarea id="t-n" rows="3"></textarea></label><button class="btn main" data-act="addp">ضيف</button></div><br>${PEOPLE.map((p,i)=>`<div class="pl"><input data-ren="${i}" value="${esc(p.n)}" maxlength="60" aria-label="الاسم"><label><input type="checkbox" data-sup="${i}" ${p.sup?'checked':''}>مشرف</label><button class="danger" data-act="delp" data-i="${i}" aria-label="احذف ${esc(p.n)}">✕</button></div>`).join('')}<br><button class="btn main" data-x style="width:100%">تم</button>`)}
+function caps(){show(`<h2>الساعات المسموحة</h2><p>كم ساعة مسموح توزع كل يوم؟ الأرقام المبدئية من مجموع ساعات الجدول الأصلي.</p><div class="two">${DAYS.map((d,i)=>`<label>${d[0]}<input id="c${i}" type="number" inputmode="decimal" min="0" step="0.5" value="${st.caps[i]}"></label>`).join('')}</div><br><div class="col"><button class="btn main" data-act="caps">احفظ</button><button class="btn" data-x>إلغاء</button></div>`)}
+function team(){show(`<h2>الموظفين</h2><div class="col"><label>ضيف أسماء، كل اسم بسطر<textarea id="t-n" rows="3"></textarea></label><button class="btn main" data-act="addp">ضيف</button></div><br>${PEOPLE.map((p,i)=>`<div class="pl"><input data-ren="${i}" value="${esc(p.n)}" maxlength="60" aria-label="الاسم"><label><input type="checkbox" data-sup="${i}" ${p.sup?'checked':''}>Supervisor</label><button class="danger" data-act="delp" data-i="${i}" aria-label="احذف ${esc(p.n)}">✕</button></div>`).join('')}<br><button class="btn main" data-x style="width:100%">تم</button>`)}
 D.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.sup!==undefined)change(()=>{st.people[+d.sup].sup=t.checked});
   if(d.ren!==undefined){const p=st.people[+d.ren],n=t.value.trim();if(!n||(n!==p.n&&P[n])){t.value=p.n;return toast(n?'الاسم موجود':'الاسم فاضي')}
     change(()=>{const o=p.n;p.n=n;st.days.flat().forEach(x=>{if(x.p===o)x.p=n});if(o!==n&&st.off[o]){st.off[n]=st.off[o];delete st.off[o]}})}
 });
 const acts={
-  keep(){const v=$('s-d').value;change(()=>{st.team=$('s-t').value.trim();st.site=$('s-p').value.trim();if(/^\d{4}-\d\d-\d\d$/.test(v))st.start=v;st.demo=false});D.close()},
-  team,
+  keep(){const v=$('s-d').value;change(()=>{st.team=$('s-t').value.trim();st.site=$('s-p').value.trim();if(/^\d{4}-\d\d-\d\d$/.test(v)&&!weeks[v])st.start=v});D.close();if(weeks[v]&&v!==st.start)toast('في أسبوع ثاني بهالتاريخ، ما غيرته')},
+  team,capd:()=>caps(),
   addp(){const L=$('t-n').value.split('\n').map(x=>x.trim().slice(0,60)).filter(Boolean);change(()=>{for(const n of L)if(!st.people.some(p=>p.n===n))st.people.push({n,pref:null,fri:0,run:0,sup:false})});team()},
   delp(b){change(()=>{const[p]=st.people.splice(+b.dataset.i,1);st.days.flat().forEach(x=>{if(x.p===p.n)x.p=null});delete st.off[p.n]});team()},
-  next(){show(`<h2>أسبوع جديد</h2><p>بنسخ نفس الشفتات والموظفين للأسبوع اللي بعده وبفضّي الأسماء. وبضل حاسب راحة آخر يوم والأيام المتواصلة. نزّل نسخة من هالأسبوع أول إذا بدك ترجعله.</p><div class="col"><button class="btn" data-act="down">نزّل نسخة من هالأسبوع</button><button class="btn main" data-act="roll">ابدأ الأسبوع الجديد</button><button class="btn" data-x>إلغاء</button></div>`)},
-  roll(){change(()=>{
+  next(){const a=plus(st.start,7),b=plus(st.start,13);show(`<h2>أسبوع جديد</h2><p>من <b>${a.getDate()}/${a.getMonth()+1}</b> لـ <b>${b.getDate()}/${b.getMonth()+1}</b>، بنفس الموظفين والشفتات والساعات المسموحة، وبدون توزيع.</p><p>هالأسبوع بضل محفوظ، وبترجعله من القائمة اللي فوق.</p><div class="col"><button class="btn main" data-act="roll">اعمل الأسبوع</button><button class="btn" data-x>إلغاء</button></div>`)},
+  caps(){change(()=>{st.caps=st.caps.map((c,i)=>{const v=parseFloat($('c'+i).value);return v>=0?v:c})});D.close()},
+  roll(){const nx=iso(plus(st.start,7));if(weeks[nx]){D.close();open(nx);return toast('هالأسبوع موجود من قبل، فتحته')}
+    weeks[st.start]=clone(st);sel=null;change(()=>{
     for(const p of st.people){const L=shiftsOf(p.n),h=new Set(L.map(x=>x.d));let c=0,i=6;while(i>=0&&h.has(i)){c++;i--}
       p.run=i<0?c+p.run:c;p.fri=Math.max(0,...L.filter(x=>x.d===6).map(x=>x.e));if(L.length)p.pref=L.reduce((t,x)=>t+x.s,0)/L.length}
-    st.days.flat().forEach(x=>x.p=null);st.off={};st.start=iso(plus(st.start,7))});day=0;D.close();render()},
-  down(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,1)],{type:'application/json'}));a.download='shifts-'+st.start+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
-  up(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const o=clean(JSON.parse(await i.files[0].text()));change(()=>{st=o});day=0;D.close();render();toast('انفتحت النسخة')}catch{toast('الملف مش نسخة صحيحة')}};i.click()},
-  zero(){show(`<h2>ابدأ من الصفر؟</h2><p>بنمسح كل الموظفين والشفتات من هالجهاز.</p><div class="col"><button class="btn danger" data-act="wipe">امسح وابدأ</button><button class="btn" data-x>إلغاء</button></div>`)},
-  wipe(){change(()=>{st={team:'',site:'',start:st.start,demo:false,off:{},people:[],days:Array.from({length:7},()=>[])}});day=0;render();settings()}
+    st.days.flat().forEach(x=>x.p=null);st.off={};st.start=nx});hist=[];day=0;D.close();render();toast('انعمل الأسبوع الجديد، والقديم محفوظ')},
+  down(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...st,weeks},null,1)],{type:'application/json'}));a.download='shifts-'+st.start+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
+  up(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const j=JSON.parse(await i.files[0].text()),o=clean(j);if(o.start!==st.start)weeks[st.start]=st;Object.assign(weeks,cleanW(j.weeks));delete weeks[o.start];sel=null;change(()=>{st=o});hist=[];day=0;D.close();render();toast('انفتحت النسخة')}catch{toast('الملف مش نسخة صحيحة')}};i.click()},
+  zero(){show(`<h2>ابدأ من الصفر؟</h2><p>بنمسح كل الموظفين والشفتات والأسابيع من هالجهاز.</p><div class="col"><button class="btn danger" data-act="wipe">امسح وابدأ</button><button class="btn" data-x>إلغاء</button></div>`)},
+  wipe(){weeks={};change(()=>{st={team:'',site:'',start:st.start,demo:false,caps:[0,0,0,0,0,0,0],off:{},people:[],days:Array.from({length:7},()=>[])}});hist=[];day=0;render();settings()}
 };
-try{const o=localStorage.getItem(KEY);if(o)st=clean(JSON.parse(o))}catch{}
+try{weeks=cleanW(JSON.parse(localStorage.getItem(KEYW)))}catch{}
+try{const o=localStorage.getItem(KEY),was=localStorage.getItem('week-2026-12-26'); // the older version of this page saved under that name
+  if(o){const c=clean(JSON.parse(o));if(!c.demo)st=c}else if(was)st=clean({...st,...JSON.parse(was)})}catch{}
+delete weeks[st.start];
 render();
 }
 </script>
