@@ -78,6 +78,8 @@ h1{font-size:22px;line-height:1.15;margin:0}
 .pick .slot:not(.full) .put{color:var(--ink)}
 #add{margin-top:8px;width:100%}
 .scroll{overflow-x:auto}
+#wq{display:block;width:100%;max-width:420px;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px}#wq[hidden]{display:none}
+#wn{margin:4px 0 8px;font-size:13px;min-height:19px;color:var(--mut)}
 table{border-collapse:collapse;font-size:13px;width:100%;min-width:760px}
 th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:start;vertical-align:top}
 thead th{background:#000;color:#fff}
@@ -148,7 +150,7 @@ const blank=()=>({team:'',site:'',start:'2026-12-26',demo:false,caps:[...CAPS],o
 let st=blank();
 function sync(){DAYS=Array.from({length:7},(_,i)=>{const d=plus(st.start,i);return[WD[d.getDay()],d.getDate()+'/'+(d.getMonth()+1)]});PEOPLE=st.people;P=Object.fromEntries(PEOPLE.map(p=>[p.n,p]))}
 sync();
-let day=0,sel=null,hist=[],drag=null,q='';
+let day=0,sel=null,hist=[],drag=null,q='',wq='';
 const f=h=>{const m=Math.round(h*60);return(Math.floor(m/60)%24)+':'+String(m%60).padStart(2,'0')};
 const rng=x=>f(x.s)+' - '+f(x.e),num=n=>String(Math.round(n*10)/10);
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -189,14 +191,19 @@ function render(){
   day===7?week():board();tray();
 }
 function board(){
+  wq=''; // the week search starts empty every time, so no filter stays on out of sight
   const g=new Map();
   [...st.days[day]].sort((a,b)=>a.s-b.s||(a.r==='S'?-1:0)-(b.r==='S'?-1:0)||a.e-b.e).forEach(x=>{const k=x.s+'|'+x.e+'|'+x.r;g.has(k)||g.set(k,[]);g.get(k).push(x)});
   $('board').innerHTML=[...g.values()].map(L=>`<section class="grp"><div><h2><bdi>${rng(L[0])}</bdi></h2><p>${L[0].r==='S'?'Supervisor':'Picker'}</p></div><div class="slots">${L.map(x=>{const w=W[day+x.id];
     return `<div class="slot ${x.p?'full':''}" data-slot="${esc(x.id)}">${x.p?`<span class="grip" data-from="${esc(x.id)}" aria-hidden="true"><svg width="14" height="20" fill="currentColor"><circle cx="3" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="3" cy="10" r="2"/><circle cx="11" cy="10" r="2"/><circle cx="3" cy="17" r="2"/><circle cx="11" cy="17" r="2"/></svg></span>`:''}<button class="put" ${x.p?`data-from="${esc(x.id)}"`:''}>${x.p?`<bdi>${esc(x.p)}</bdi>${w?`<em>${esc(w.join('، '))}</em>`:''}`:'اسحب موظف لهون'}</button><button class="ed" data-ed="${esc(x.id)}" aria-label="تعديل الشفت">⋯</button></div>`}).join('')}</div></section>`).join('')+'<button class="btn" id="add">ضيف شفت</button>'+(st.days[day].length?'<button class="btn" id="cp" style="width:100%;margin-top:8px">انسخ شفتات هاليوم لكل الأيام</button>':'');
 }
 function week(){
-  $('board').innerHTML=`<div class="scroll"><table><thead><tr><th class="name">الموظف</th>${DAYS.map(d=>`<th>${d[0]}</th>`).join('')}<th>الساعات</th></tr></thead><tbody>${PEOPLE.map(p=>{const L=shiftsOf(p.n);
-    return `<tr><td class="name"><bdi>${esc(p.n)}</bdi></td>${DAYS.map((_,i)=>{const c=L.filter(x=>x.d===i);return `<td class="${c.some(x=>W[i+x.id])?'bad':''}">${c.length?c.map(x=>`<bdi>${rng(x)}</bdi>${x.r==='S'?' (Sup)':''}`).join('<br>'):'<i>أوف</i>'}</td>`}).join('')}<td><b>${num(hours(L))}</b></td></tr>`}).join('')}</tbody><tfoot>${[['الشفتات',h=>h.n],['الساعات',h=>num(h.all)],['المسموح',h=>num(h.cap)],['ضايل',h=>num(h.cap-h.done)]].map(([t,g])=>`<tr><td class="name">${t}</td>${DAYS.map((_,i)=>{const h=dayH(i);return`<td class="${t==='ضايل'&&h.cap<h.done?'bad':''}"><bdi>${g(h)}</bdi></td>`}).join('')}<td><bdi>${g(weekH())}</bdi></td></tr>`).join('')}</tfoot></table></div>`;
+  // Only the table is redrawn, so typing in the search box and the sideways scroll survive an update from another device.
+  if(!$('wt'))$('board').innerHTML='<input id="wq" type="search" placeholder="دوّر على موظف" aria-label="دوّر على موظف بجدول الأسبوع" autocomplete="off"><p id="wn" role="status"></p><div class="scroll" id="wt"></div>';
+  const k=wq.trim().toLowerCase(),L0=PEOPLE.filter(p=>p.n.toLowerCase().includes(k));
+  $('wq').hidden=!PEOPLE.length;$('wn').textContent=!k||!PEOPLE.length?'':L0.length?'المجاميع تحت للفريق كله':'ما في موظف بهالاسم';
+  $('wt').innerHTML=`<table><thead><tr><th class="name">الموظف</th>${DAYS.map(d=>`<th>${d[0]}</th>`).join('')}<th>الساعات</th></tr></thead><tbody>${L0.map(p=>{const L=shiftsOf(p.n);
+    return `<tr><td class="name"><bdi>${esc(p.n)}</bdi></td>${DAYS.map((_,i)=>{const c=L.filter(x=>x.d===i);return `<td class="${c.some(x=>W[i+x.id])?'bad':''}">${c.length?c.map(x=>`<bdi>${rng(x)}</bdi>${x.r==='S'?' (Sup)':''}`).join('<br>'):'<i>أوف</i>'}</td>`}).join('')}<td><b>${num(hours(L))}</b></td></tr>`}).join('')}</tbody><tfoot>${[['الشفتات',h=>h.n],['الساعات',h=>num(h.all)],['المسموح',h=>num(h.cap)],['ضايل',h=>num(h.cap-h.done)]].map(([t,g])=>`<tr><td class="name">${t}</td>${DAYS.map((_,i)=>{const h=dayH(i);return`<td class="${t==='ضايل'&&h.cap<h.done?'bad':''}"><bdi>${g(h)}</bdi></td>`}).join('')}<td><bdi>${g(weekH())}</bdi></td></tr>`).join('')}</tfoot></table>`;
 }
 function tray(){
   if(day===7)return;
@@ -393,6 +400,7 @@ $('wk').onchange=e=>open(e.target.value);
 $('undo').onclick=()=>{if(hist.length){st=JSON.parse(hist.pop());render();save()}};
 $('days').onclick=e=>{const b=e.target.closest('[data-day]');if(b){day=+b.dataset.day;$('board').scrollTop=0;render()}};
 $('q').oninput=e=>{q=e.target.value;tray()};
+$('board').addEventListener('input',e=>{if(e.target.id==='wq'){wq=e.target.value;week()}});
 $('tray').addEventListener('click',e=>{if(skip)return;if(e.target.closest('[data-team]'))return team();if(e.target.closest('#offb'))return offs(sel);const b=e.target.closest('[data-p]');if(b){sel=sel===b.dataset.p?null:b.dataset.p;render()}});
 $('board').addEventListener('click',e=>{if(skip)return;
   const ed=e.target.closest('[data-ed]');if(ed)return edit(ed.dataset.ed);if(e.target.id==='add')return edit();
