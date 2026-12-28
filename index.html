@@ -37,7 +37,8 @@ header::before{content:"";position:absolute;inset:0 auto 0 0;width:34%;backgroun
 #sum b{display:block;font-size:19px}
 #sum button{text-decoration:underline;text-underline-offset:3px}
 #sum .bad{background:var(--bad);color:var(--bg)}
-#wk{min-height:36px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);font-size:16px;padding:0 8px;max-width:100%}
+.sels{display:flex;flex-wrap:wrap;gap:6px}#br[hidden]{display:none}
+#wk,#br{min-height:36px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);font-size:16px;padding:0 8px;max-width:100%}
 .top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
 h1{font-size:22px;line-height:1.15;margin:0}
 .top small{font-size:14px;display:block}
@@ -50,8 +51,8 @@ h1{font-size:22px;line-height:1.15;margin:0}
 #days [aria-selected=true]{background:var(--bg);font-weight:700}
 </style>
 <header>
-<div class="top"><div><h1 id="ttl"></h1><small id="sub"></small><small id="net" role="status"></small><select id="wk" aria-label="الأسبوع"></select></div>
-<div class="acts"><button class="btn" id="undo" disabled>تراجع</button><button class="btn" id="fill">وزّع الباقي</button><button class="btn" id="nw">أسبوع جديد</button><button class="btn" id="more">PDF</button><button class="btn main" id="set">الإعدادات</button></div></div>
+<div class="top"><div><h1 id="ttl"></h1><small id="sub"></small><small id="net" role="status"></small><div class="sels"><select id="br" aria-label="الفرع" hidden></select><select id="wk" aria-label="الأسبوع"></select></div></div>
+<div class="acts"><button class="btn" id="undo" disabled>تراجع</button><button class="btn" id="fill">وزّع الباقي</button><button class="btn" id="imp">ارفع PDF</button><button class="btn" id="nw">أسبوع جديد</button><button class="btn" id="more">نزّل PDF</button><button class="btn main" id="set">الإعدادات</button></div></div>
 <div id="sum"></div>
 <div class="stat"><span id="left" role="status">جاري التحميل…</span><button id="warns"></button></div>
 <div id="days" role="tablist" aria-label="الأيام"></div>
@@ -130,7 +131,7 @@ dialog ul{margin:0 0 12px;padding:0;list-style:none}dialog li{border-top:1px sol
 <div id="ghost" dir="ltr" hidden></div><div id="toast" role="status" hidden></div>
 <div id="gate"><form id="g-f"><h1>جدول الشفتات</h1><p id="g-t">جاري التحميل…</p>
 <label>اسمك<input id="g-n" autocomplete="name" maxlength="40" required></label>
-<label>رمز الفريق<input id="g-c" type="password" autocomplete="current-password" maxlength="72" required></label>
+<label>الرمز<input id="g-c" type="password" autocomplete="current-password" maxlength="72" required></label>
 <p id="g-m" role="alert"></p><button class="btn main" id="g-b">ادخل</button></form></div><dialog id="dlg"></dialog><section id="print"></section>
 
 <script>
@@ -146,8 +147,8 @@ const KEY='shifts-v1',KEYW='shifts-weeks';
 let weeks={}; // every other week, by its first day
 // Allowed hours per day, from the original schedule. Editable on the page.
 const CAPS=[230,194,194,194,194,194,194];
-const blank=()=>({team:'',site:'',start:'2026-12-26',demo:false,caps:[...CAPS],off:{},people:[],days:Array.from({length:7},()=>[])});
-let st=blank();
+const blank=()=>({team:ses?.list?.find(b=>b.id===ses.branch)?.name||'',site:'',start:iso(plus(iso(new Date()),-((new Date().getDay()+1)%7))),demo:false,caps:[...CAPS],off:{},people:[],days:Array.from({length:7},()=>[])});
+let ses=null,st=blank();
 function sync(){DAYS=Array.from({length:7},(_,i)=>{const d=plus(st.start,i);return[WD[d.getDay()],d.getDate()+'/'+(d.getMonth()+1)]});PEOPLE=st.people;P=Object.fromEntries(PEOPLE.map(p=>[p.n,p]))}
 sync();
 let day=0,sel=null,hist=[],drag=null,q='',wq='';
@@ -186,6 +187,7 @@ function render(){
   $('days').innerHTML=[...DAYS.map((d,i)=>`<button role="tab" data-day="${i}" aria-selected="${day===i}"><b>${d[0]}</b>${open[i]?'ضايل '+open[i]:'كامل'}</button>`),`<button role="tab" data-day="7" aria-selected="${day===7}"><b>الأسبوع</b>الكل</button>`].join('');
   const D0=day<7?st.days[day]:st.days.flat(),op=D0.filter(x=>!x.p).length;$('left').textContent=(!D0.length?'ما في شفتات لسا':op?'ضايل '+op+' شفت بدون موظف':'كل الشفتات موزعة')+sums();
   const ws=[...new Set([...Object.keys(weeks),st.start])].sort();$('wk').innerHTML=ws.map(w=>{const a=plus(w,0),b=plus(w,6);return`<option value="${w}" ${w===st.start?'selected':''}>${a.getDate()}/${a.getMonth()+1} لـ ${b.getDate()}/${b.getMonth()+1}</option>`}).join('');
+  $('br').hidden=!(ses?.list?.length>1);if(!$('br').hidden)$('br').innerHTML=ses.list.map(b=>`<option value="${b.id}" ${b.id===ses.branch?'selected':''}>${esc(b.name)}</option>`).join('');
   const wc=Object.keys(W).length;$('warns').textContent=wc?'التنبيهات: '+wc:'';$('undo').disabled=!hist.length;
   document.body.classList.toggle('week',day===7);document.body.classList.toggle('pick',!!sel);
   day===7?week():board();tray();
@@ -223,12 +225,13 @@ function change(fn){
 }
 let warned=false;
 function save(){keep();later(600)}
-function keep(){try{localStorage.setItem(KEYW,JSON.stringify(weeks));localStorage.setItem(KEY,JSON.stringify(st));localStorage.setItem(KEYB,JSON.stringify(base))}catch{if(!warned){warned=true;toast('المتصفح مانع الحفظ، نزّل نسخة احتياطية قبل ما تسكر')}}}
+function keep(){if(!ses)return;try{localStorage.setItem(LS(KEYW),JSON.stringify(weeks));localStorage.setItem(LS(KEY),JSON.stringify(st));localStorage.setItem(LS(KEYB),JSON.stringify(base))}catch{if(!warned){warned=true;toast('المتصفح مانع الحفظ، نزّل نسخة احتياطية قبل ما تسكر')}}}
 
 // ---- shared storage. Supabase functions check the team code; the key below is public by design.
 const API='https://gvanthvnewwzuzbgtplr.supabase.co/rest/v1/rpc/',APIKEY='sb_publishable_8fcMirkIkeXjPNFI5Rwovw_TQK9kcW4';
-const KEYB='shifts-base',KEYS='shifts-session';
-let ses=null,base={},busy=false,down=false,tm=0,logs=[]; // base: what the database last had, per week
+const KEYB='shifts-base',KEYS='shifts-session',LS=k=>ses?.branch>1?k+':'+ses.branch:k; // each branch has its own copy on the device
+const nap=ms=>new Promise(r=>setTimeout(r,ms)),saveSes=()=>{try{localStorage.setItem(KEYS,JSON.stringify(ses))}catch{}};
+let base={},busy=false,down=false,tm=0,logs=[]; // base: what the database last had, per week
 async function rpc(fn,a={}){
   const x=await fetch(API+fn,{method:'POST',headers:{apikey:APIKEY,'Content-Type':'application/json'},body:JSON.stringify(a),signal:AbortSignal.timeout(20000)}),j=await x.json().catch(()=>null);
   if(!x.ok)throw Object.assign(Error(j?.message||'http '+x.status),{code:j?.message});return j;
@@ -261,7 +264,7 @@ async function flush(){
   if(!ses)return;if(busy)return later(400);busy=true;net();let wait=0,ch=false;
   try{for(let n=0;n<12;n++){
     const o=dirty()[0];if(!o)break;const k=canon(o),b=base[o.start];
-    const j=await rpc('team_save',{p_code:ses.code,p_start:o.start,p_data:JSON.parse(k),p_base:b?.v||0,p_name:ses.name});
+    const j=await rpc('team_save',{p_code:ses.code,p_start:o.start,p_data:JSON.parse(k),p_base:b?.v||0,p_name:ses.name,p_branch:ses.branch});
     down=false;
     if(j.ok)base[o.start]={v:j.version,k,by:ses.name,at:j.at};
     else if(!j.row)delete base[o.start];
@@ -272,7 +275,7 @@ async function flush(){
 }
 async function poll(){
   if(!ses||busy||held()||document.hidden)return;busy=true;
-  try{const L=await rpc('team_sync',{p_code:ses.code,p_known:Object.fromEntries(Object.entries(base).map(([s,b])=>[s,b.v]))});
+  try{const L=await rpc('team_sync',{p_code:ses.code,p_known:Object.fromEntries(Object.entries(base).map(([s,b])=>[s,b.v])),p_branch:ses.branch});
     down=false;if(!held()){let who='';for(const x of L)if(take(x)&&x.by!==ses.name)who=x.by||'حدا';if(L.length){keep();render()}if(who)toast(who+' عدّل الجدول')}
   }catch(e){if(e.code==='bad_code')return kick();down=true}
   finally{busy=false}
@@ -280,30 +283,47 @@ async function poll(){
 }
 const when=t=>{const d=new Date(t);return d.toDateString()===new Date().toDateString()?f(d.getHours()+d.getMinutes()/60):d.getDate()+'/'+(d.getMonth()+1)+' '+f(d.getHours()+d.getMinutes()/60)};
 function net(){if(!ses)return;const b=base[st.start];$('net').textContent=down?'ما في اتصال، التعديل محفوظ على جهازك وبنبعت لما يرجع':dirty().length?'بحفظ…':'محفوظ للكل'+(b?.by?'، آخر تعديل: '+b.by+' '+when(b.at):'')}
-function kick(){busy=false;ses=null;try{localStorage.removeItem(KEYS)}catch{}D.open&&D.close();gate('رمز الفريق تغيّر، اكتب الجديد')}
-let making=false;
+function kick(){busy=false;ses=null;try{localStorage.removeItem(KEYS)}catch{}D.open&&D.close();gate('الرمز تغيّر، اكتب الجديد')}
 async function gate(msg=''){
-  $('gate').hidden=false;$('g-m').textContent=msg;$('g-b').disabled=true;
-  try{making=!await rpc('team_exists');$('g-t').textContent=making?'أول مرة: اختار رمز للفريق، 8 خانات أو أكثر، حروف وأرقام. كل اللي معه الرمز بشوف الجدول وبعدله.':'اكتب رمز الفريق عشان تشوف الجدول وتعدله.';$('g-b').textContent=making?'اعمل الرمز':'ادخل';$('g-b').disabled=false}
-  catch{$('g-t').textContent='ما قدرت أوصل لقاعدة البيانات. تأكد من النت.';setTimeout(()=>ses||gate(msg),5000)}
+  $('gate').hidden=false;$('g-m').textContent=msg;$('g-t').textContent='اكتب رمز فرعك عشان تشوف الجدول وتعدله.';$('g-b').textContent='ادخل';$('g-b').disabled=false;
+}
+function local(){ // what this device last had for the open branch
+  weeks={};base={};st=blank();hist=[];sel=null;day=0;
+  try{base=JSON.parse(localStorage.getItem(LS(KEYB)))||{}}catch{}
+  if(!Object.keys(base).length)return;
+  try{weeks=cleanW(JSON.parse(localStorage.getItem(LS(KEYW))))}catch{}
+  try{const c=clean(JSON.parse(localStorage.getItem(LS(KEY))));if(!c.demo)st=c}catch{}
+  delete weeks[st.start];
+}
+function enter(L){ // open the branch in ses with its weeks from the database
+  local();for(const x of L)take(x);hist=[];
+  if(empty(st)&&!base[st.start]){const t=iso(new Date()),ks=Object.keys(weeks).sort(),k=ks.filter(s=>s<=t).pop()||ks[0];if(k){st=weeks[k];delete weeks[k]}}
+  saveSes();$('board').scrollTop=0;render();save();
+}
+const role=(j,b)=>({role:j.role,list:j.branches,manager:j.manager,branch:j.branches.some(x=>x.id===b)?b:j.branches[0].id});
+async function openBranch(id){
+  if(!ses||id===ses.branch)return;const no=m=>{busy=false;toast(m);render()};
+  for(let i=0;i<3&&dirty().length;i++){while(busy)await nap(60);await flush()}
+  while(busy)await nap(60);if(!ses)return;
+  if(dirty().length)return no('في تعديل لسا ما انحفظ، استنى شوي وجرب');
+  busy=true;
+  try{const L=await rpc('team_sync',{p_code:ses.code,p_known:{},p_branch:id});
+    if(dirty().length||held())return no('في تعديل لسا ما انحفظ، استنى شوي وجرب');
+    ses.branch=id;busy=false;enter(L)}
+  catch(e){if(e.code==='bad_code')return kick();no('ما زبط الاتصال، جرب كمان مرة')}
+}
+async function refresh(){ // the branch list and rights may have changed since the last visit
+  try{const j=await rpc('team_login',{p_code:ses.code});if(!ses)return;if(!j.branches.some(x=>x.id===ses.branch))return kick();Object.assign(ses,role(j,ses.branch));saveSes();render()}
+  catch(e){if(e.code==='bad_code'&&ses)kick()}
 }
 $('g-f').onsubmit=async e=>{e.preventDefault();const code=$('g-c').value,name=$('g-n').value.trim();if(!name)return;
   $('g-b').disabled=true;$('g-m').textContent='';
   try{
-    if(making){if(code.length<8)throw{code:'short_code'};await rpc('team_create',{p_code:code})}
-    const L=await rpc('team_sync',{p_code:code,p_known:rejoin?Object.fromEntries(Object.entries(base).map(([s,b])=>[s,b.v])):{}});
-    if(!rejoin){ // first time on this device: the team's copy replaces what was here, unless the one who sets the code had more filled in
-      const had=every(),on=o=>o?o.days.flat().filter(x=>x.p).length:0;try{localStorage.setItem('shifts-before-join',JSON.stringify(had))}catch{}
-      weeks={};base={};st=blank();
-      for(const x of L){const o=clean({...x.data,start:x.start}),mine=making&&on(had[x.start])>on(o)?had[x.start]:null;base[x.start]={v:x.version,k:canon(o),by:x.by,at:x.at};weeks[x.start]=mine||o}
-      const t=iso(new Date()),ks=Object.keys(weeks).sort(),k=ks.filter(s=>s<=t).pop()||ks[0];if(k){st=weeks[k];delete weeks[k]}
-    }else for(const x of L)take(x);
-    ses={code,name};rejoin=true;try{localStorage.setItem(KEYS,JSON.stringify(ses))}catch{}
-    $('gate').hidden=true;$('g-c').value='';hist=[];render();save();
-  }catch(x){$('g-m').textContent=x.code==='bad_code'?'الرمز غلط':x.code==='short_code'?'الرمز لازم 8 خانات أو أكثر':x.code==='exists'?'حدا عمل الرمز قبلك، اكتبه':'ما زبط الاتصال، جرب كمان مرة';if(x.code==='exists')gate($('g-m').textContent)}
+    const j=await rpc('team_login',{p_code:code}),o={code,name,...role(j,0)},L=await rpc('team_sync',{p_code:code,p_known:{},p_branch:o.branch});
+    ses=o;$('gate').hidden=true;$('g-c').value='';enter(L);
+  }catch(x){$('g-m').textContent=x.code==='bad_code'?'الرمز غلط':'ما زبط الاتصال، جرب كمان مرة'}
   $('g-b').disabled=false;
 };
-let rejoin=false;
 // Everything read from storage or a backup file passes through here.
 function clean(o){
   if(!o||!Array.isArray(o.people)||!Array.isArray(o.days)||o.days.length!==7||!/^\d{4}-\d\d-\d\d$/.test(o.start))throw Error('bad file');
@@ -394,6 +414,8 @@ $('fill').onclick=()=>show(`<h2>وزّع الشفتات الفاضية</h2><p>ب
 $('more').onclick=()=>show(`<h2>PDF وتصدير</h2><div class="col">${day<7?`<button class="btn main" data-pdf="day">PDF ليوم ${DAYS[day][0]}</button>`:''}<button class="btn" data-pdf="week">PDF للأسبوع</button><button class="btn" data-print="1">اطبع</button>${day<7?`<button class="btn" data-copy="1">انسخ يوم ${DAYS[day][0]} كنص</button>`:''}<button class="btn" data-x>إلغاء</button></div>`);
 $('warns').onclick=()=>show(`<h2>التنبيهات</h2><ul>${st.days.flatMap((d,i)=>d.filter(x=>W[i+x.id]).map(x=>`<li><b><bdi>${esc(x.p)}</bdi></b> ${DAYS[i][0]} <bdi>${rng(x)}</bdi><br>${esc(W[i+x.id].join('، '))} <button data-go="${i}" style="text-decoration:underline">روح لليوم</button></li>`)).join('')}</ul><button class="btn main" data-x style="width:100%">تم</button>`);
 $('set').onclick=()=>settings();
+$('imp').onclick=choosePdf;
+$('br').onchange=e=>openBranch(+e.target.value);
 $('nw').onclick=()=>acts.next();
 $('sum').onclick=e=>{if(e.target.closest('#capb'))caps()};
 $('wk').onchange=e=>open(e.target.value);
@@ -470,18 +492,141 @@ async function copy(){
   try{await navigator.clipboard.writeText(t);D.close();toast('انتسخ، الصقه وين ما بدك')}catch{toast('ما قدرت أنسخ')}
 }
 
+// ---- a week from a PDF. The file is read on this device and is not uploaded anywhere.
+const DAYW=[['sun','الاحد','احد'],['mon','الاثنين','اثنين','الاتنين'],['tue','الثلاثاء','ثلاثاء','التلاتاء'],['wed','الاربعاء','اربعاء'],['thu','الخميس','خميس'],['fri','الجمعه','جمعه'],['sat','السبت','سبت']];
+const plain=s=>String(s).normalize('NFKC').replace(/[\u064b-\u0652\u0640\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).toLowerCase();
+const SUPV=/\bsup(ervisor)?s?\b|\(s\)|مشرف|سوبر/;
+// Every day named in a piece of text: [{i,wd,date}]
+function marks(t){
+  const out=[],now=new Date(),mk=(y,m,d)=>{const x=new Date(y,m-1,d);return m>=1&&m<=12&&x.getDate()===d?x:null};
+  const near=(m,d)=>[-1,0,1].map(k=>mk(now.getFullYear()+k,m,d)).filter(Boolean).sort((a,b)=>Math.abs(a-now)-Math.abs(b-now))[0]||null;
+  const M='(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*',mo=s=>MO.findIndex(x=>x.toLowerCase()===s)+1;
+  let r;const add=(i,date,alt)=>date&&!out.some(o=>Math.abs(o.i-i)<3)&&out.push({i,date,alt,wd:null});
+  const A=/(?<!\d)(20\d\d)[-\/.](\d{1,2})[-\/.](\d{1,2})(?!\d)/g;while(r=A.exec(t))add(r.index,mk(+r[1],+r[2],+r[3]));
+  t=t.replace(A,m=>' '.repeat(m.length));
+  const B=/(?<![\d:.])(\d{1,2})([-\/.])(\d{1,2})\2(20\d\d|\d\d)(?![\d:])/g;while(r=B.exec(t)){const y=+r[4]<100?2000+ +r[4]:+r[4];add(r.index,mk(y,+r[3],+r[1])||mk(y,+r[1],+r[3]),mk(y,+r[1],+r[3]))}
+  t=t.replace(B,m=>' '.repeat(m.length));
+  const C=new RegExp('(?<!\\d)(\\d{1,2})[ -]?'+M+'(?:[ ,-]*(20\\d\\d))?','g');while(r=C.exec(t))add(r.index,r[3]?mk(+r[3],mo(r[2]),+r[1]):near(mo(r[2]),+r[1]));
+  const E2=new RegExp('\\b'+M+' (\\d{1,2})(?!\\d|:)(?:,? *(20\\d\\d))?','g');while(r=E2.exec(t))add(r.index,r[3]?mk(+r[3],mo(r[1]),+r[2]):near(mo(r[1]),+r[2]));
+  const F=/(?<![\d:.\/])(\d{1,2})\/(\d{1,2})(?![\d:\/])/g;while(r=F.exec(t))add(r.index,near(+r[2],+r[1])||near(+r[1],+r[2]),near(+r[1],+r[2]));
+  const wds=[];DAYW.forEach((L,wd)=>{const g=new RegExp(wd<7?'\\b'+L[0]+'(?:day|s|sday|nesday|rsday|urday|r|rs)?\\b|(?<![\\u0621-\\u064a])(?:'+L.slice(1).join('|')+')(?![\\u0621-\\u064a])':'','g');let m;while(m=g.exec(t))wds.push({i:m.index,wd})});
+  for(const w of wds){const d=out.filter(o=>o.wd===null&&Math.abs(o.i-w.i)<24).sort((a,b)=>Math.abs(a.i-w.i)-Math.abs(b.i-w.i))[0];if(d){d.wd=w.wd;if(d.date.getDay()!==w.wd&&d.alt?.getDay()===w.wd)d.date=d.alt;d.i=Math.min(d.i,w.i)}else out.push({i:w.i,wd:w.wd,date:null})}
+  for(const o of out)if(o.date)o.wd=o.date.getDay();
+  return out.sort((a,b)=>a.i-b.i);
+}
+const TM='(\\d{1,2})(?:[:.](\\d{2})(?::\\d{2})?)?\\s*(am|pm|a\\.m\\.?|p\\.m\\.?|ص|م)?(?![\\d:\\/])',RG=new RegExp('(?<![\\d:.\\/])'+TM+'\\s*(?:-|–|—|~|\\bto\\b|الى|ل(?=\\s*\\d)|حتى)\\s*'+TM,'g');
+function hour(h,m,ap){h=+h;m=+(m||0);if(m>59||h>24||(h===24&&m))return null;if(ap){const pm=/^p|م/.test(ap);if(h>12)return h+m/60;h=h%12+(pm?12:0)}return h+m/60}
+function span(s,e,ap){ // one shift from two times, whichever way round they were written
+  if(s===null||e===null||s===e)return null;
+  const len=(a,b)=>{a%=24;let d=b-a;while(d<=0)d+=24;return[a,a+(d>24?d-24:d)]};
+  const L=[len(s,e)],h=x=>x[1]-x[0];
+  if(h(L[0])>14||s===24){L.push(len(e,s));if(!ap&&e<12&&e+12>s)L.push([s,e+12]);L.sort((a,b)=>Math.abs(h(a)-8)-Math.abs(h(b)-8))}
+  return h(L[0])>=1&&h(L[0])<=16?{s:L[0][0],e:L[0][1]}:null;
+}
+function ranges(t){const out=[];let r;RG.lastIndex=0;
+  while(r=RG.exec(t)){if(!r[2]&&!r[5]&&!r[3]&&!r[6]&&t.replace(r[0],'').replace(/[x×*()\s\d]|sup\w*|s/g,''))continue; // "8-17" counts only when it stands alone
+    const v=span(hour(r[1],r[2],r[3]||(+r[1]<=12&&r[6]&&+r[1]%12<+r[4]%12?r[6]:'')),hour(r[4],r[5],r[6]),r[3]||r[6]);if(!v)continue;
+    const a=t.slice(r.index+r[0].length).match(/^\s*[x×*]\s*(\d{1,2})(?!\d|:)/),b=t.slice(0,r.index).match(/(?<!\d)(\d{1,2})\s*[x×*]\s*$/);
+    out.push({...v,i:r.index,l:r[0].length,n:Math.min(60,+(a||b)?.[1]||1)})}
+  return out}
+function readPages(pages){ // pages: [[{s,x,y,w,h}]] -> {shifts:[{wd,date,s,e,r}],odd}
+  const got=[];let odd=0,cols=null,cur=null,fresh=false,cx=null;
+  for(const items of pages){
+    const lines=[];for(const t of items.filter(t=>t.s.trim()).sort((a,b)=>b.y-a.y)){const l=lines[lines.length-1];l&&Math.abs(l.y-t.y)<Math.max(2,t.h*.4)?l.t.push(t):lines.push({y:t.y,t:[t]})}
+    for(const l of lines){
+      const cells=[];for(const t of l.t.sort((a,b)=>a.x-b.x)){const c=cells[cells.length-1],g=c?t.x-c.x1:0;if(c&&g<Math.max(2,t.h*.65)){c.s+=(g>t.h*.12?' ':'')+t.s;c.x1=Math.max(c.x1,t.x+t.w)}else cells.push({x0:t.x,x1:t.x+t.w,s:t.s})}
+      for(const c of cells){c.s=plain(c.s);c.at=i=>c.x0+(c.x1-c.x0)*(i/Math.max(1,c.s.length));c.m=c.x0/2+c.x1/2}
+      const R=[],days=[],loose=[],text=cells.map(c=>c.s).join('  ');
+      for(const c of cells){const g=ranges(c.s),mk=marks(c.s);let rest=c.s;
+        // a bare 1-3 beside day names is a date, not a shift
+        for(const r of g){R.push({...r,x:g.length>1?c.at(r.i+r.l/2):c.m,c});rest=rest.replace(c.s.slice(r.i,r.i+r.l),' '.repeat(r.l))}
+        for(const m of mk)days.push({...m,x:mk.length>1?c.at(m.i+3):c.m});
+        for(const m of rest.matchAll(/(?<![\d:.\/])(\d{1,2}):(\d{2})\s*(am|pm|ص|م)?(?![\d:])/g))loose.push({h:hour(m[1],m[2],m[3]),ap:m[3],x:c.at(m.index+2),c});
+      }
+      const kinds=new Set(days.map(d=>d.wd));
+      if(kinds.size>=3&&!R.length&&!loose.length){ // a header row: one column per day
+        if(cols&&fresh&&days.some(d=>d.date)!==cols.some(d=>d.date))for(const d of days){const c=cols.reduce((a,b)=>Math.abs(b.x-d.x)<Math.abs(a.x-d.x)?b:a);if(d.date&&!c.date){c.date=d.date;c.wd=d.wd}}
+        else cols=days.sort((a,b)=>a.x-b.x);
+        fresh=true;continue}
+      for(const c of cells)if(/عدد|count|qty|quantity|headcount|required|\bpax\b/.test(c.s)&&!/ساع|hour/.test(c.s)&&!R.length)cx=c.m;
+      for(let i=0;i+1<loose.length;i+=2){const v=span(loose[i].h,loose[i+1].h,loose[i].ap||loose[i+1].ap);if(v){R.push({...v,n:1,x:(loose[i].x+loose[i+1].x)/2,c:loose[i].c,x0:loose[i].x,x1:loose[i+1].x});loose[i].ok=loose[i+1].ok=true}if(loose.length%2)break}
+      if(cols){
+        const step=Math.min(...cols.slice(1).map((c,i)=>c.x-cols[i].x)),to=x=>cols.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a),out=x=>Math.abs(to(x).x-x)>step*.75;
+        const lead=R.filter(r=>out(r.x)),side=cells.filter(c=>out(c.m)).some(c=>SUPV.test(c.s));
+        if(lead.length===1&&R.length===1){ // the shift is the row, and each day holds how many
+          for(const c of cells)if(/^\d{1,2}$/.test(c.s.trim())&&!out(c.m)){const d=to(c.m);got.push({...lead[0],n:Math.min(60,+c.s),d,r:side||SUPV.test(lead[0].c.s)?'S':'P'});fresh=false}
+        }else for(const r of R){if(out(r.x)){odd++;continue}got.push({...r,d:to(r.x),r:side||SUPV.test(r.c.s)?'S':'P'});fresh=false}
+        odd+=loose.filter(t=>!t.ok).length;continue}
+      if(days.length)cur=days[0];
+      if(R.length&&!cur){odd+=R.length;continue}
+      const q=cx!==null&&R.length===1?cells.filter(c=>/^\d{1,2}$/.test(c.s.trim())&&Math.abs(c.m-cx)<40).sort((a,b)=>Math.abs(a.m-cx)-Math.abs(b.m-cx))[0]:null;
+      for(const r of R)got.push({...r,n:q?Math.min(60,+q.s):r.n,d:cur,r:SUPV.test(text)?'S':'P'});
+    }
+  }
+  return{odd,shifts:got.flatMap(g=>Array.from({length:g.n},()=>({wd:g.d.wd,date:g.d.date,s:g.s,e:g.e,r:g.r})))};
+}
+const PJ='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+async function pdfPages(file){
+  if(!window.pdfjsLib){await load(PJ+'pdf.min.js','sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e');
+    const w=await fetch(PJ+'pdf.worker.min.js',{integrity:'sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2'});window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(await w.blob())}
+  const doc=await window.pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise,out=[];
+  for(let i=1;i<=Math.min(doc.numPages,40);i++){const p=await doc.getPage(i),v=p.getViewport({scale:1}),c=await p.getTextContent();
+    out.push(c.items.map(t=>{const m=window.pdfjsLib.Util.transform(v.transform,t.transform);return{s:t.str,x:m[4],y:-m[5],w:t.width,h:Math.hypot(m[2],m[3])||t.height||10}}))}
+  doc.destroy();return out;
+}
+let imp=null;
+function choosePdf(){const i=document.createElement('input');i.type='file';i.accept='.pdf,application/pdf';i.onchange=async()=>{
+  const bad=m=>show(`<h2>ما زبطت قراءة الملف</h2><p>${m}</p><button class="btn main" data-x style="width:100%">تم</button>`);
+  if(!i.files[0])return;show('<h2>بقرأ الملف…</h2>');
+  try{const pages=await pdfPages(i.files[0]);if(!pages.flat().some(t=>t.s.trim()))return bad('الملف صورة، ما فيه كتابة بقدر أقرأها. جرّب الـPDF الأصلي من البرنامج، مش المصوّر.');
+    const r=readPages(pages);if(!r.shifts.length)return bad(r.odd?'لقيت أوقات بس ما عرفت لأي يوم. لازم اسم اليوم أو تاريخه يكون بالملف.':'ما لقيت أوقات شفتات بالملف.');
+    const T=r.shifts.filter(x=>x.date).map(x=>+x.date).sort((a,b)=>a-b);let start;
+    if(T.length){const a=new Date(T[0]);start=iso(new Date(a.getFullYear(),a.getMonth(),a.getDate()-(a.getDay()+1)%7));if(new Date(T[T.length-1])>plus(start,6))start=iso(a)}
+    else start=empty(st)?st.start:iso(plus(Object.keys(every()).sort().pop(),7));
+    const last=plus(start,6),L=r.shifts.filter(x=>!x.date||x.date<=last);imp={L,start,odd:r.odd,more:r.shifts.length-L.length};preview();
+  }catch(e){console.error(e);bad(e?.name==='PasswordException'?'الملف عليه كلمة سر.':'تأكد إنه PDF سليم وإنه في نت، وجرب كمان مرة.')}
+};i.click()}
+const empty=S=>!S.people.length&&!S.days.some(d=>d.length);
+const impDays=()=>{const w=plus(imp.start,0).getDay(),d=Array.from({length:7},()=>[]);for(const x of imp.L)d[(x.wd-w+7)%7].push({s:x.s,e:x.e,r:x.r});return d.map(a=>a.sort((a,b)=>a.s-b.s||a.e-b.e))};
+function preview(){
+  const d=impDays(),old=every()[imp.start],on=old?old.days.flat().filter(x=>x.p).length:0,none=d.filter(a=>!a.length).length;
+  show(`<h2>الشفتات اللي بالملف</h2><div class="col"><label>أول يوم بالأسبوع<input id="i-s" type="date" value="${imp.start}"></label></div><p style="margin:10px 0">${imp.L.length} شفت، ${num(hours(imp.L))} ساعة. قارنهم بالملف قبل ما توافق.</p>
+  ${[imp.more&&'الملف فيه أكثر من أسبوع، أخذت أول أسبوع بس.',imp.odd&&'في '+imp.odd+' أوقات بالملف ما عرفت لأي شفت، فما انحسبت.',none&&'في '+none+' أيام بدون شفتات.',old?.days.flat().length&&'هالأسبوع موجود، وشفتاته رح تتبدل باللي بالملف'+(on?'، وبروح توزيع '+on+' شفت':'')+'. الموظفين بضلوا.'].filter(Boolean).map(m=>`<p style="color:var(--bad);font-weight:500">${m}</p>`).join('')}
+  <ul>${d.map((a,i)=>{const g=new Map();for(const x of a){const k=rng(x)+(x.r==='S'?' Sup':'');g.set(k,(g.get(k)||0)+1)}const t=plus(imp.start,i);
+    return`<li><details><summary><b>${WD[t.getDay()]} ${t.getDate()}/${t.getMonth()+1}</b>: ${a.length} شفت، ${num(hours(a))} ساعة</summary>${[...g].map(([k,n])=>`<div><bdi class="ltr">${k}</bdi>${n>1?' × '+n:''}</div>`).join('')}</details></li>`}).join('')}</ul>
+  <div class="col"><button class="btn main" data-act="imp">اعمل الأسبوع</button><button class="btn" data-x>إلغاء</button></div>`);
+}
+// The people of a week, ready for the week after it.
+const nextPeople=(S,right)=>S.people.map(p=>{const L=shiftsOf(p.n,S),h=new Set(L.map(x=>x.d));let c=0,i=6;while(i>=0&&h.has(i)){c++;i--}
+  return{...p,run:right?(i<0?c+p.run:c):0,fri:right?Math.max(0,...L.filter(x=>x.d===6).map(x=>x.e)):0,pref:L.length?L.reduce((t,x)=>t+x.s,0)/L.length:p.pref}});
+function useImport(){
+  const d=impDays(),t=Date.now().toString(36),days=d.map((a,i)=>a.map((x,k)=>({id:'f'+i+'k'+k+t,...x,p:null}))),caps=d.map(a=>hours(a)),w=imp.start;D.close();
+  if(w!==st.start&&weeks[w])open(w);
+  if(w===st.start)change(()=>{st.days=days;st.caps=caps});
+  else{const all=every(),k=Object.keys(all).filter(s=>s<w).sort().pop()||st.start,src=all[k];
+    const nx=clean({...blank(),team:src.team,site:src.site,start:w,caps,days,people:nextPeople(src,iso(plus(k,7))===w)});
+    if(!empty(st)||base[st.start])weeks[st.start]=st;st=nx;hist=[]}
+  sel=null;day=0;imp=null;render();save();toast('جهز الأسبوع، ضل توزّع الموظفين');
+}
+
 // ---- settings, team, weeks, backup
 function settings(){show(`<h2>الإعدادات</h2><div class="col">
   <label>اسم الفريق<input id="s-t" value="${esc(st.team)}" maxlength="60"></label><label>المكان (اختياري)<input id="s-p" value="${esc(st.site)}" maxlength="60"></label><label>اسمك (بطلع مع تعديلاتك)<input id="s-n" value="${esc(ses?.name||'')}" maxlength="40"></label>
-  <button class="btn main" data-act="keep">احفظ</button><button class="btn" data-act="team">الموظفين (${PEOPLE.length})</button><button class="btn" data-act="capd">الساعات المسموحة</button><button class="btn" data-act="down">نزّل نسخة احتياطية</button><button class="btn" data-act="up">افتح نسخة احتياطية</button><button class="btn" data-act="log">سجل التعديلات</button><button class="btn" data-act="code">غيّر رمز الفريق</button><button class="btn danger" data-act="out">اطلع من هالجهاز</button><button class="btn" data-x>إلغاء</button></div>
-  <p style="margin:12px 0 0;font-size:14px">الجدول مشترك: كل اللي معه رمز الفريق بشوف نفس الجدول، وأي تعديل بوصل للكل خلال ثواني.</p>`)}
+  <button class="btn main" data-act="keep">احفظ</button><button class="btn" data-act="team">الموظفين (${PEOPLE.length})</button><button class="btn" data-act="capd">الساعات المسموحة</button><button class="btn" data-act="down">نزّل نسخة احتياطية</button><button class="btn" data-act="up">افتح نسخة احتياطية</button><button class="btn" data-act="log">سجل التعديلات</button>${ses?.role==='manager'?'<button class="btn" data-act="branches">الفروع والرموز</button><button class="btn" data-act="code">غيّر رمز المدير</button>':ses?.manager===false?'<button class="btn" data-act="code">اعمل رمز المدير</button>':''}<button class="btn danger" data-act="out">اطلع من هالجهاز</button><button class="btn" data-x>إلغاء</button></div>
+  <p style="margin:12px 0 0;font-size:14px">الجدول مشترك: كل اللي معه رمز الفرع بشوف نفس الجدول، وأي تعديل بوصل للكل خلال ثواني.</p>`)}
 function caps(){show(`<h2>الساعات المسموحة</h2><p>كم ساعة مسموح توزع كل يوم؟ الأرقام المبدئية من مجموع ساعات الجدول الأصلي.</p><div class="two">${DAYS.map((d,i)=>`<label>${d[0]}<input id="c${i}" type="number" inputmode="decimal" min="0" step="0.5" value="${st.caps[i]}"></label>`).join('')}</div><br><div class="col"><button class="btn main" data-act="caps">احفظ</button><button class="btn" data-x>إلغاء</button></div>`)}
 function team(){show(`<h2>الموظفين</h2><div class="col"><label>ضيف أسماء، كل اسم بسطر<textarea id="t-n" rows="3"></textarea></label><button class="btn main" data-act="addp">ضيف</button></div><br>${PEOPLE.map((p,i)=>`<div class="pl"><input data-ren="${i}" value="${esc(p.n)}" maxlength="60" aria-label="الاسم"><label><input type="checkbox" data-sup="${i}" ${p.sup?'checked':''}>Supervisor</label><button class="danger" data-act="delp" data-i="${i}" aria-label="احذف ${esc(p.n)}">✕</button></div>`).join('')}<br><button class="btn main" data-x style="width:100%">تم</button>`)}
-D.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+D.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+  if(t.id==='i-s'){if(/^\d{4}-\d\d-\d\d$/.test(t.value)){imp.start=t.value;preview()}else t.value=imp.start;return}
+  if(d.bn!==undefined){const b=ses.list.find(x=>x.id===+d.bn),n=t.value.trim();if(!n){t.value=b.name;return}
+    try{await rpc('team_branch_save',{p_code:ses.code,p_id:b.id,p_name:n});b.name=n;saveSes();render();toast('تغيّر الاسم')}catch(x){t.value=b.name;toast(x.code==='name_exists'?'في فرع بهالاسم':'ما زبط، جرب كمان مرة')}return}
   if(d.sup!==undefined)change(()=>{st.people[+d.sup].sup=t.checked});
   if(d.ren!==undefined){const p=st.people[+d.ren],n=t.value.trim();if(!n||(n!==p.n&&P[n])){t.value=p.n;return toast(n?'الاسم موجود':'الاسم فاضي')}
     change(()=>{const o=p.n;p.n=n;st.days.flat().forEach(x=>{if(x.p===o)x.p=n});if(o!==n&&st.off[o]){st.off[n]=st.off[o];delete st.off[o]}})}
 });
+const mkCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join(''); // no letters that look alike
+let made=[];
+function codes(done,bad){made=done;show(`<h2>رموز الفروع</h2>${bad.length?`<p style="color:var(--bad)">ما انضافوا: ${esc(bad.join('، '))}</p>`:''}${done.length?`<p>انسخ الرموز هسه وابعت لكل فرع رمزه. ما بتقدر تشوفها مرة ثانية، بس بتقدر تعمل رمز جديد.</p><ul>${done.map(([n,c])=>`<li><b>${esc(n)}</b>: <bdi class="ltr" style="user-select:all">${c}</bdi></li>`).join('')}</ul>`:''}<div class="col">${done.length?'<button class="btn main" data-act="copyc">انسخ الكل</button>':''}<button class="btn" data-act="branches">رجوع للفروع</button></div>`)}
 const acts={
   keep(){ses.name=$('s-n').value.trim()||ses.name;try{localStorage.setItem(KEYS,JSON.stringify(ses))}catch{}change(()=>{st.team=$('s-t').value.trim();st.site=$('s-p').value.trim()});D.close()},
   team,capd:()=>caps(),
@@ -491,26 +636,31 @@ const acts={
   caps(){change(()=>{st.caps=st.caps.map((c,i)=>{const v=parseFloat($('c'+i).value);return v>=0?v:c})});D.close()},
   roll(){const nx=iso(plus(st.start,7));if(weeks[nx]){D.close();open(nx);return toast('هالأسبوع موجود من قبل، فتحته')}
     weeks[st.start]=clone(st);sel=null;change(()=>{
-    for(const p of st.people){const L=shiftsOf(p.n),h=new Set(L.map(x=>x.d));let c=0,i=6;while(i>=0&&h.has(i)){c++;i--}
-      p.run=i<0?c+p.run:c;p.fri=Math.max(0,...L.filter(x=>x.d===6).map(x=>x.e));if(L.length)p.pref=L.reduce((t,x)=>t+x.s,0)/L.length}
+    st.people=nextPeople(st,true);
     st.days.flat().forEach(x=>x.p=null);st.off={};st.start=nx});hist=[];day=0;D.close();render();toast('انعمل الأسبوع الجديد، والقديم محفوظ')},
   down(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...st,weeks},null,1)],{type:'application/json'}));a.download='shifts-'+st.start+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
   up(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{try{const j=JSON.parse(await i.files[0].text()),o=clean(j);if(o.start!==st.start)weeks[st.start]=st;Object.assign(weeks,cleanW(j.weeks));delete weeks[o.start];sel=null;change(()=>{st=o});hist=[];day=0;D.close();render();toast('انفتحت النسخة')}catch{toast('الملف مش نسخة صحيحة')}};i.click()},
-  async log(b){b.disabled=true;try{logs=await rpc('team_log',{p_code:ses.code,p_start:st.start})}catch{b.disabled=false;return toast('ما زبط الاتصال، جرب كمان مرة')}
+  async log(b){b.disabled=true;try{logs=await rpc('team_log',{p_code:ses.code,p_start:st.start,p_branch:ses.branch})}catch{b.disabled=false;return toast('ما زبط الاتصال، جرب كمان مرة')}
     show(`<h2>سجل التعديلات</h2><p>آخر 30 حفظ لهالأسبوع.</p><ul>${logs.map((l,i)=>`<li><b><bdi>${esc(l.by||'بدون اسم')}</bdi></b> ${esc(when(l.at))}${i?` <button data-act="back" data-i="${i}" style="text-decoration:underline">رجّع لهاي النسخة</button>`:' (الحالية)'}</li>`).join('')}</ul><button class="btn main" data-x style="width:100%">تم</button>`)},
   back(b){const o=clean({...logs[+b.dataset.i].data,start:st.start});D.close();sel=null;change(()=>{st=o});toast('رجعت النسخة، بتقدر تعمل تراجع')},
-  code(){show(`<h2>غيّر رمز الفريق</h2><p>كل الباقين بطلعوا، ولازم يدخلوا بالرمز الجديد.</p><div class="col"><label>الرمز الجديد، 8 خانات أو أكثر<input id="n-c" type="password" autocomplete="new-password" maxlength="72"></label><button class="btn main" data-act="codeok">غيّره</button><button class="btn" data-x>إلغاء</button></div>`)},
+  imp:()=>useImport(),
+  code(){const m=ses.role==='manager';show(`<h2>${m?'غيّر رمز المدير':'اعمل رمز المدير'}</h2><p>${m?'الرمز القديم بوقف على كل الأجهزة. رموز الفروع بتضل زي ما هي.':'رمز المدير بفتح كل الفروع وبتحكم برموزها. بنعمل مرة وحدة بس، فما تعطيه لحدا. رمز هالفرع بضل زي ما هو.'}</p><div class="col"><label>رمز المدير الجديد، 8 خانات أو أكثر<input id="n-c" type="password" autocomplete="new-password" maxlength="72"></label><button class="btn main" data-act="codeok">احفظ</button><button class="btn" data-x>إلغاء</button></div>`)},
   async codeok(b){const v=$('n-c').value;if(v.length<8)return toast('الرمز لازم 8 خانات أو أكثر');b.disabled=true;
-    try{await rpc('team_change_code',{p_code:ses.code,p_new:v});ses.code=v;try{localStorage.setItem(KEYS,JSON.stringify(ses))}catch{}D.close();toast('تغيّر الرمز')}catch{b.disabled=false;toast('ما زبط، جرب كمان مرة')}},
+    try{await rpc(ses.role==='manager'?'team_change_code':'team_manager_create',{p_code:ses.code,p_new:v});ses.code=v;saveSes();D.close();toast('انحفظ رمز المدير');await refresh()}
+    catch(x){b.disabled=false;toast(x.code==='taken'?'هالرمز مستعمل لفرع، اختار غيره':x.code==='exists'?'رمز المدير معمول من قبل':'ما زبط، جرب كمان مرة')}},
+  branches(){show(`<h2>الفروع والرموز</h2><div class="col"><label>ضيف فروع، كل اسم بسطر<textarea id="b-n" rows="3"></textarea></label><button class="btn main" data-act="addb">ضيف واعمل رموز</button></div><br>${ses.list.map(b=>`<div class="pl" style="grid-template-columns:minmax(0,1fr) auto"><input data-bn="${b.id}" value="${esc(b.name)}" maxlength="60" aria-label="اسم الفرع"><button class="btn" data-act="newc" data-i="${b.id}">رمز جديد</button></div>`).join('')}<br><button class="btn main" data-x style="width:100%">تم</button>`)},
+  async addb(b){const L=[...new Set($('b-n').value.split('\n').map(x=>x.trim().slice(0,60)).filter(Boolean))],done=[],bad=[];if(!L.length)return;b.disabled=true;
+    for(const n of L){const c=mkCode();try{const id=await rpc('team_branch_save',{p_code:ses.code,p_name:n,p_new:c});ses.list.push({id,name:n});done.push([n,c])}catch(x){bad.push(n+(x.code==='name_exists'?' (موجود)':''))}}
+    saveSes();render();codes(done,bad)},
+  newc(b){const x=ses.list.find(x=>x.id===+b.dataset.i);show(`<h2>رمز جديد لفرع ${esc(x.name)}</h2><p>الرمز القديم بوقف، وكل اللي بالفرع لازم يدخلوا بالجديد.</p><div class="col"><button class="btn main" data-act="newcok" data-i="${x.id}">اعمل رمز جديد</button><button class="btn" data-act="branches">إلغاء</button></div>`)},
+  async newcok(b){const x=ses.list.find(x=>x.id===+b.dataset.i),c=mkCode();b.disabled=true;try{await rpc('team_change_code',{p_code:ses.code,p_new:c,p_branch:x.id});codes([[x.name,c]],[])}catch{b.disabled=false;toast('ما زبط، جرب كمان مرة')}},
+  async copyc(){try{await navigator.clipboard.writeText(made.map(([n,c])=>n+': '+c).join('\n'));toast('انتسخوا')}catch{toast('ما قدرت أنسخ')}},
   async out(){D.close();if(dirty().length){await flush();if(dirty().length)return toast('في تعديل لسا ما انحفظ، استنى شوي وجرب')}
-    for(const k of[KEY,KEYW,KEYB,KEYS,'shifts-before-join','week-2026-12-26'])try{localStorage.removeItem(k)}catch{}location.reload()}
+    ses=null;try{for(const k of Object.keys(localStorage))if(/^(shifts-|week-)/.test(k))localStorage.removeItem(k)}catch{}location.reload()}
 };
-try{weeks=cleanW(JSON.parse(localStorage.getItem(KEYW)))}catch{}
-try{const o=localStorage.getItem(KEY);if(o){const c=clean(JSON.parse(o));if(!c.demo)st=c}}catch{}
-delete weeks[st.start];
-try{base=JSON.parse(localStorage.getItem(KEYB))||{};const x=JSON.parse(localStorage.getItem(KEYS));if(x?.code&&x.name)ses=x}catch{}
-rejoin=!!Object.keys(base).length;
-if(ses){$('gate').hidden=true;render();net();poll()}else{render();gate()}
+try{const x=JSON.parse(localStorage.getItem(KEYS));if(x?.code&&x.name)ses={branch:1,...x}}catch{} // before branches, every session was the first one's
+local();
+if(ses){$('gate').hidden=true;render();net();poll();refresh()}else{render();gate()}
 setInterval(poll,8000);addEventListener('focus',poll);addEventListener('online',poll);document.addEventListener('visibilitychange',poll);
 }
 </script>
