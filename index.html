@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>جدول الشفتات</title>
-<meta name="description" content="موقع مجاني لتوزيع شفتات الموظفين بالسحب والإفلات. بدون تسجيل، والبيانات بتضل على جهازك.">
+<meta name="description" content="جدول شفتات الفروع: كل فرع برمزه.">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e0f0e);--ink:light-dark(#0b0b0b,#f3f5f3);--sky:light-dark(#a9e2fb,#14506d);--line:light-dark(#d9dbd9,#343734);--soft:light-dark(#f1f3f1,#1b1d1b);--mut:light-dark(#575c58,#a9afaa);--bad:light-dark(#b3261e,#ff9d94);--bar:light-dark(#000,#000)}
@@ -287,7 +287,7 @@ function save(){keep();later(600)}
 function keep(){if(!ses)return;try{localStorage.setItem(LS(KEYW),JSON.stringify(weeks));localStorage.setItem(LS(KEY),JSON.stringify(st));localStorage.setItem(LS(KEYB),JSON.stringify(base))}catch{if(!warned){warned=true;toast('المتصفح مانع الحفظ، نزّل نسخة احتياطية قبل ما تسكر')}}}
 
 // ---- shared storage. Supabase functions check the team code; the key below is public by design.
-const API='https://gvanthvnewwzuzbgtplr.supabase.co/rest/v1/rpc/',APIKEY='sb_publishable_8fcMirkIkeXjPNFI5Rwovw_TQK9kcW4';
+const API='https://pmzheexkjwwlkqojdmrc.supabase.co/rest/v1/rpc/',APIKEY='sb_publishable_Xuz0XtbaGx1hnE7QjRXHgw_Vxq21vBM';
 const KEYB='shifts-base',KEYS='shifts-session',LS=k=>ses?.branch>1?k+':'+ses.branch:k; // each branch has its own copy on the device
 const nap=ms=>new Promise(r=>setTimeout(r,ms)),saveSes=()=>{try{localStorage.setItem(KEYS,JSON.stringify(ses))}catch{}};
 let base={},busy=false,down=false,tm=0,logs=[]; // base: what the database last had, per week
