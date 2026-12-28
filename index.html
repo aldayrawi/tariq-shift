@@ -143,6 +143,7 @@ const plus=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d
 let DAYS=[],PEOPLE=[],P={};
 // start-end x count, S = supervisor
 
+const ROLE={S:'Supervisor',D:'Dispatcher',P:'Picker'},TAG={S:' (Sup)',D:' (Disp)',P:''},rank=r=>'SDP'.indexOf(r);
 const KEY='shifts-v1',KEYW='shifts-weeks';
 let weeks={}; // every other week, by its first day
 // Allowed hours per day, from the original schedule. Editable on the page.
@@ -195,8 +196,8 @@ function render(){
 function board(){
   wq=''; // the week search starts empty every time, so no filter stays on out of sight
   const g=new Map();
-  [...st.days[day]].sort((a,b)=>a.s-b.s||(a.r==='S'?-1:0)-(b.r==='S'?-1:0)||a.e-b.e).forEach(x=>{const k=x.s+'|'+x.e+'|'+x.r;g.has(k)||g.set(k,[]);g.get(k).push(x)});
-  $('board').innerHTML=[...g.values()].map(L=>`<section class="grp"><div><h2><bdi>${rng(L[0])}</bdi></h2><p>${L[0].r==='S'?'Supervisor':'Picker'}</p></div><div class="slots">${L.map(x=>{const w=W[day+x.id];
+  [...st.days[day]].sort((a,b)=>a.s-b.s||rank(a.r)-rank(b.r)||a.e-b.e).forEach(x=>{const k=x.s+'|'+x.e+'|'+x.r;g.has(k)||g.set(k,[]);g.get(k).push(x)});
+  $('board').innerHTML=[...g.values()].map(L=>`<section class="grp"><div><h2><bdi>${rng(L[0])}</bdi></h2><p>${ROLE[L[0].r]}</p></div><div class="slots">${L.map(x=>{const w=W[day+x.id];
     return `<div class="slot ${x.p?'full':''}" data-slot="${esc(x.id)}">${x.p?`<span class="grip" data-from="${esc(x.id)}" aria-hidden="true"><svg width="14" height="20" fill="currentColor"><circle cx="3" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="3" cy="10" r="2"/><circle cx="11" cy="10" r="2"/><circle cx="3" cy="17" r="2"/><circle cx="11" cy="17" r="2"/></svg></span>`:''}<button class="put" ${x.p?`data-from="${esc(x.id)}"`:''}>${x.p?`<bdi>${esc(x.p)}</bdi>${w?`<em>${esc(w.join('، '))}</em>`:''}`:'اسحب موظف لهون'}</button><button class="ed" data-ed="${esc(x.id)}" aria-label="تعديل الشفت">⋯</button></div>`}).join('')}</div></section>`).join('')+'<button class="btn" id="add">ضيف شفت</button>'+(st.days[day].length?'<button class="btn" id="cp" style="width:100%;margin-top:8px">انسخ شفتات هاليوم لكل الأيام</button>':'');
 }
 function week(){
@@ -205,7 +206,7 @@ function week(){
   const k=wq.trim().toLowerCase(),L0=PEOPLE.filter(p=>p.n.toLowerCase().includes(k));
   $('wq').hidden=!PEOPLE.length;$('wn').textContent=!k||!PEOPLE.length?'':L0.length?'المجاميع تحت للفريق كله':'ما في موظف بهالاسم';
   $('wt').innerHTML=`<table><thead><tr><th class="name">الموظف</th>${DAYS.map(d=>`<th>${d[0]}</th>`).join('')}<th>الساعات</th></tr></thead><tbody>${L0.map(p=>{const L=shiftsOf(p.n);
-    return `<tr><td class="name"><bdi>${esc(p.n)}</bdi></td>${DAYS.map((_,i)=>{const c=L.filter(x=>x.d===i);return `<td class="${c.some(x=>W[i+x.id])?'bad':''}">${c.length?c.map(x=>`<bdi>${rng(x)}</bdi>${x.r==='S'?' (Sup)':''}`).join('<br>'):'<i>أوف</i>'}</td>`}).join('')}<td><b>${num(hours(L))}</b></td></tr>`}).join('')}</tbody><tfoot>${[['الشفتات',h=>h.n],['الساعات',h=>num(h.all)],['المسموح',h=>num(h.cap)],['ضايل',h=>num(h.cap-h.done)]].map(([t,g])=>`<tr><td class="name">${t}</td>${DAYS.map((_,i)=>{const h=dayH(i);return`<td class="${t==='ضايل'&&h.cap<h.done?'bad':''}"><bdi>${g(h)}</bdi></td>`}).join('')}<td><bdi>${g(weekH())}</bdi></td></tr>`).join('')}</tfoot></table>`;
+    return `<tr><td class="name"><bdi>${esc(p.n)}</bdi></td>${DAYS.map((_,i)=>{const c=L.filter(x=>x.d===i);return `<td class="${c.some(x=>W[i+x.id])?'bad':''}">${c.length?c.map(x=>`<bdi>${rng(x)}</bdi>${TAG[x.r]}`).join('<br>'):'<i>أوف</i>'}</td>`}).join('')}<td><b>${num(hours(L))}</b></td></tr>`}).join('')}</tbody><tfoot>${[['الشفتات',h=>h.n],['الساعات',h=>num(h.all)],['المسموح',h=>num(h.cap)],['ضايل',h=>num(h.cap-h.done)]].map(([t,g])=>`<tr><td class="name">${t}</td>${DAYS.map((_,i)=>{const h=dayH(i);return`<td class="${t==='ضايل'&&h.cap<h.done?'bad':''}"><bdi>${g(h)}</bdi></td>`}).join('')}<td><bdi>${g(weekH())}</bdi></td></tr>`).join('')}</tfoot></table>`;
 }
 function tray(){
   if(day===7)return;
@@ -329,7 +330,7 @@ function clean(o){
   if(!o||!Array.isArray(o.people)||!Array.isArray(o.days)||o.days.length!==7||!/^\d{4}-\d\d-\d\d$/.test(o.start))throw Error('bad file');
   const num=(v,d)=>v!==null&&v!==''&&isFinite(v)?+v:d,seen=new Set(),people=[];
   for(const p of o.people){const n=String(p?.n??'').trim().slice(0,60);if(!n||seen.has(n))continue;seen.add(n);people.push({n,pref:num(p.pref??null,null),fri:num(p.fri??0,0),run:num(p.run??0,0),sup:!!p.sup})}
-  const days=o.days.map((a,d)=>(Array.isArray(a)?a:[]).filter(x=>x&&isFinite(x.s)&&isFinite(x.e)&&+x.s>=0&&+x.s<24&&+x.e>+x.s&&+x.e<=48).map((x,i,A)=>({id:/^\w{1,40}$/.test(x.id)&&A.findIndex(y=>y.id===x.id)===i?x.id:'d'+d+'i'+i+'r'+Math.random().toString(36).slice(2,7),s:+x.s,e:+x.e,r:x.r==='S'?'S':'P',p:seen.has(x.p)?x.p:null})));
+  const days=o.days.map((a,d)=>(Array.isArray(a)?a:[]).filter(x=>x&&isFinite(x.s)&&isFinite(x.e)&&+x.s>=0&&+x.s<24&&+x.e>+x.s&&+x.e<=48).map((x,i,A)=>({id:/^\w{1,40}$/.test(x.id)&&A.findIndex(y=>y.id===x.id)===i?x.id:'d'+d+'i'+i+'r'+Math.random().toString(36).slice(2,7),s:+x.s,e:+x.e,r:ROLE[x.r]?x.r:'P',p:seen.has(x.p)?x.p:null})));
   const off={};for(const n of seen){const a=Object.hasOwn(o.off||{},n)?o.off[n]:0;if(Array.isArray(a))off[n]=a.map(Number).filter(i=>i>=0&&i<7)}
   return{team:String(o.team??'').slice(0,60),site:String(o.site??'').slice(0,60),start:o.start,demo:!!o.demo,caps:CAPS.map((c,i)=>Math.max(0,num(o.caps?.[i]??c,c))),off,people,days};
 }
@@ -389,7 +390,7 @@ const ti=h=>f(h).padStart(5,'0');
 function edit(id){
   const x=id?find(id):{s:9,e:17,r:'P',p:null};
   show(`<h2>${id?'تعديل الشفت':'شفت جديد'}</h2><div class="col"><div class="two"><label>من<input id="e-s" type="time" value="${ti(x.s)}"></label><label>لـ<input id="e-e" type="time" value="${ti(x.e)}"></label></div>
-  <label>الوظيفة<select id="e-r"><option value="P">Picker</option><option value="S" ${x.r==='S'?'selected':''}>Supervisor</option></select></label>
+  <label>الوظيفة<select id="e-r">${['P','D','S'].map(k=>`<option value="${k}" ${x.r===k?'selected':''}>${ROLE[k]}</option>`).join('')}</select></label>
   <label>الموظف<select id="e-p"><option value="">فاضي</option>${PEOPLE.map(p=>`<option ${p.n===x.p?'selected':''}>${esc(p.n)}</option>`).join('')}</select></label>${id?'':'<label>كم شفت بنفس الوقت؟<input id="e-c" type="number" inputmode="numeric" min="1" max="30" value="1"></label>'}
   <button class="btn main" data-ok="${esc(id||'')}">احفظ</button>${id?`<button class="btn danger" data-del="${esc(id)}">احذف الشفت</button>`:''}<button class="btn" data-x>إلغاء</button></div>`);
 }
@@ -438,11 +439,11 @@ function attempt(S,ds,rnd){
     return L.every(y=>y.d<d?a-(y.d*24+y.e)>=11:y.d*24+y.s-b>=11)};
   const run=(n,d)=>{const h=new Set(of(n).map(y=>y.d));let c=1,i=d-1;while(i>=0&&h.has(i)){c++;i--}return i<0?c+P[n].run:c};
   let miss=0;
-  for(const role of ['S','P'])for(const d of ds){let open=S.days[d].filter(x=>!x.p&&x.r===role).map(x=>({x,c:PEOPLE.filter(p=>(role==='P'||p.sup)&&can(p.n,x,d))}));
+  for(const role of ['S','D','P'])for(const d of ds){let open=S.days[d].filter(x=>!x.p&&x.r===role).map(x=>({x,c:PEOPLE.filter(p=>(role!=='S'||p.sup)&&can(p.n,x,d))}));
     while(open.length){
       const c=open.reduce((a,b)=>b.c.length<a.c.length?b:a);
       open=open.filter(o=>o!==c);if(!c.c.length){miss++;continue}
-      const sc=p=>hours(of(p.n))*1.2+(p.pref===null?0:Math.abs(p.pref-c.x.s)*1.5)+(run(p.n,d)>=7?25:0)+(role==='P'&&p.sup?6:0)+Math.random()*rnd;
+      const sc=p=>hours(of(p.n))*1.2+(p.pref===null?0:Math.abs(p.pref-c.x.s)*1.5)+(run(p.n,d)>=7?25:0)+(role!=='S'&&p.sup?6:0)+Math.random()*rnd;
       c.x.p=c.c.map(p=>[sc(p),p.n]).sort((a,b)=>a[0]-b[0])[0][1];
       const n=c.x.p;seen.delete(n);open.forEach(o=>o.c=o.c.filter(p=>p.n!==n)); // one shift a day, so only this person drops out
     }}
@@ -473,14 +474,14 @@ async function pdf(one,b){
   o.setFont('helvetica','bold').setFontSize(18).text(st.team||'Schedule',36,42);
   o.setFont('helvetica','normal').setFontSize(11).text((one?lg(day):lg(0)+' - '+lg(6))+(st.site?' at '+st.site:''),36,59).text(tot,36,75);
   const base={startY:84,margin:{left:36,right:36,top:36,bottom:28},theme:'grid',headStyles:{fillColor:0,textColor:255},footStyles:{fillColor:[205,238,252],textColor:0},showFoot:'lastPage',styles:{fontSize:one?10:7.5,cellPadding:one?4.2:2.1,textColor:0,lineColor:190,lineWidth:.5}};
-  if(one){o.autoTable({...base,head:[['#','Name','Shift','Hours','Role']],body:rows(day).map((x,i)=>[i+1,x.p||'OPEN',rng(x),num(x.e-x.s),x.r==='S'?'Supervisor':'Picker'])});
+  if(one){o.autoTable({...base,head:[['#','Name','Shift','Hours','Role']],body:rows(day).map((x,i)=>[i+1,x.p||'OPEN',rng(x),num(x.e-x.s),ROLE[x.r]])});
     const L=offOf(day),t=o.splitTextToSize('Off ('+L.length+'): '+(L.join(', ')||'-'),523);let y=o.lastAutoTable.finalY+18;if(y+t.length*12>820){o.addPage();y=42}o.setFontSize(10).text(t,36,y)}
-  else o.autoTable({...base,head:[['Name',...DAYS.map((_,i)=>sh(i)),'Hours']],body:PEOPLE.map(p=>{const L=shiftsOf(p.n);return[p.n,...DAYS.map((_,i)=>L.filter(x=>x.d===i).map(x=>rng(x)+(x.r==='S'?' (S)':'')).join('\n')||'Off'),num(hours(L))]}),
+  else o.autoTable({...base,head:[['Name',...DAYS.map((_,i)=>sh(i)),'Hours']],body:PEOPLE.map(p=>{const L=shiftsOf(p.n);return[p.n,...DAYS.map((_,i)=>L.filter(x=>x.d===i).map(x=>rng(x)+{S:' (S)',D:' (D)',P:''}[x.r]).join('\n')||'Off'),num(hours(L))]}),
     foot:[['Hours / allowed',...DAYS.map((_,i)=>{const d=dayH(i);return num(d.done)+' / '+num(d.cap)}),num(h.done)+' / '+num(h.cap)]]});
   o.save(one?'Schedule '+lg(day)+'.pdf':'Schedule week '+lg(0)+'.pdf');b.disabled=false;b.textContent=old;D.close();toast('نزل ملف الـPDF');
 }
 function paper(one){
-  const h=(st.team||'جدول الشفتات')+(st.site?' - '+st.site:''),role=x=>x.r==='S'?'Supervisor':'Picker';
+  const h=(st.team||'جدول الشفتات')+(st.site?' - '+st.site:''),role=x=>ROLE[x.r];
   $('print').innerHTML=one?`<h1>${esc(h)}</h1><p>${DAYS[day][0]} ${DAYS[day][1]}</p><table><thead><tr><th>#</th><th>الموظف</th><th>الشفت</th><th>الوظيفة</th></tr></thead><tbody>${rows(day).map((x,i)=>`<tr><td>${i+1}</td><td><b><bdi>${esc(x.p||'فاضي')}</bdi></b></td><td><bdi class="ltr">${rng(x)}</bdi></td><td>${role(x)}</td></tr>`).join('')}</tbody></table><p><b>أوف:</b> ${esc(offOf(day).join('، '))||'ما في'}</p>`
   :`<h1>${esc(h)}</h1><p>من ${DAYS[0][1]} لـ ${DAYS[6][1]}</p><table><thead><tr><th>الموظف</th>${DAYS.map(d=>`<th>${d[0]} ${d[1]}</th>`).join('')}<th>الساعات</th></tr></thead><tbody>${PEOPLE.map(p=>{const L=shiftsOf(p.n);return`<tr><td><b><bdi>${esc(p.n)}</bdi></b></td>${DAYS.map((_,i)=>`<td>${L.filter(x=>x.d===i).map(x=>`<bdi class="ltr">${rng(x)}</bdi>`).join('<br>')||'أوف'}</td>`).join('')}<td>${num(hours(L))}</td></tr>`}).join('')}</tbody></table>`;
   $('print').style.setProperty('--ps',one?'13px':'10px');
@@ -488,14 +489,15 @@ function paper(one){
   D.close();setTimeout(()=>window.print(),50);
 }
 async function copy(){
-  const t='دوام '+DAYS[day][0]+' '+DAYS[day][1]+'\n'+rows(day).map(x=>rng(x)+'  '+(x.p||'فاضي')+(x.r==='S'?' (Supervisor)':'')).join('\n')+'\n\nأوف: '+offOf(day).join('، ');
+  const t='دوام '+DAYS[day][0]+' '+DAYS[day][1]+'\n'+rows(day).map(x=>rng(x)+'  '+(x.p||'فاضي')+(x.r==='P'?'':' ('+ROLE[x.r]+')')).join('\n')+'\n\nأوف: '+offOf(day).join('، ');
   try{await navigator.clipboard.writeText(t);D.close();toast('انتسخ، الصقه وين ما بدك')}catch{toast('ما قدرت أنسخ')}
 }
 
 // ---- a week from a PDF. The file is read on this device and is not uploaded anywhere.
 const DAYW=[['sun','الاحد','احد'],['mon','الاثنين','اثنين','الاتنين'],['tue','الثلاثاء','ثلاثاء','التلاتاء'],['wed','الاربعاء','اربعاء'],['thu','الخميس','خميس'],['fri','الجمعه','جمعه'],['sat','السبت','سبت']];
 const plain=s=>String(s).normalize('NFKC').replace(/[\u064b-\u0652\u0640\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).toLowerCase();
-const SUPV=/\bsup(ervisor)?s?\b|\(s\)|مشرف|سوبر/;
+const SUPV=/\bsup(erv\w*)?s?\b|\(s\)|مشرف|سوبر/,DISP=/dispat|\bdisp\b|\(d\)|ديسبات/,roleOf=t=>SUPV.test(t)?'S':DISP.test(t)?'D':/picker|بيكر/.test(t)?'P':null;
+const NOTNAME=/open ?shifts?|^name|hours|allowed|total|shift|مجموع|الساعات|الموظف|ضايل|المسموح/;
 // Every day named in a piece of text: [{i,wd,date}]
 function marks(t){
   const out=[],now=new Date(),mk=(y,m,d)=>{const x=new Date(y,m-1,d);return m>=1&&m<=12&&x.getDate()===d?x:null};
@@ -520,7 +522,8 @@ function span(s,e,ap){ // one shift from two times, whichever way round they wer
   if(s===null||e===null||s===e)return null;
   const len=(a,b)=>{a%=24;let d=b-a;while(d<=0)d+=24;return[a,a+(d>24?d-24:d)]};
   const L=[len(s,e)],h=x=>x[1]-x[0];
-  if(h(L[0])>14||s===24){L.push(len(e,s));if(!ap&&e<12&&e+12>s)L.push([s,e+12]);L.sort((a,b)=>Math.abs(h(a)-8)-Math.abs(h(b)-8))}
+  // "9:00 - 0:00" and "8:00 - 23:00" are long shifts, not reversed ones
+  if((h(L[0])>14&&(s===0||(e<s&&e!==0)))||s===24){L.push(len(e,s));if(!ap&&e<12&&e+12>s)L.push([s,e+12]);L.sort((a,b)=>Math.abs(h(a)-8)-Math.abs(h(b)-8))}
   return h(L[0])>=1&&h(L[0])<=16?{s:L[0][0],e:L[0][1]}:null;
 }
 function ranges(t){const out=[];let r;RG.lastIndex=0;
@@ -530,12 +533,13 @@ function ranges(t){const out=[];let r;RG.lastIndex=0;
     out.push({...v,i:r.index,l:r[0].length,n:Math.min(60,+(a||b)?.[1]||1)})}
   return out}
 function readPages(pages){ // pages: [[{s,x,y,w,h}]] -> {shifts:[{wd,date,s,e,r}],odd}
-  const got=[];let odd=0,cols=null,cur=null,fresh=false,cx=null;
-  for(const items of pages){
+  const got=[],names=[],rowY=[],title=[];let place='',pg=0,odd=0,cols=null,cur=null,fresh=false,cx=null;
+  for(const items of pages){pg++;let below=new Map();
     const lines=[];for(const t of items.filter(t=>t.s.trim()).sort((a,b)=>b.y-a.y)){const l=lines[lines.length-1];l&&Math.abs(l.y-t.y)<Math.max(2,t.h*.4)?l.t.push(t):lines.push({y:t.y,t:[t]})}
     for(const l of lines){
-      const cells=[];for(const t of l.t.sort((a,b)=>a.x-b.x)){const c=cells[cells.length-1],g=c?t.x-c.x1:0;if(c&&g<Math.max(2,t.h*.65)){c.s+=(g>t.h*.12?' ':'')+t.s;c.x1=Math.max(c.x1,t.x+t.w)}else cells.push({x0:t.x,x1:t.x+t.w,s:t.s})}
-      for(const c of cells){c.s=plain(c.s);c.at=i=>c.x0+(c.x1-c.x0)*(i/Math.max(1,c.s.length));c.m=c.x0/2+c.x1/2}
+      const cells=[];for(const t of l.t.sort((a,b)=>a.x-b.x)){const c=cells[cells.length-1],g=c?t.x-c.x1:0;if(c&&g<Math.max(2,t.h*.65)){const sp=g>t.h*.12?' ':'';c.s=/[\u0621-\u064a]/.test(c.s)&&/[\u0621-\u064a]/.test(t.s)?t.s+sp+c.s:c.s+sp+t.s;c.x1=Math.max(c.x1,t.x+t.w)}else cells.push({x0:t.x,x1:t.x+t.w,s:t.s})}
+      const lh=Math.max(...l.t.map(t=>t.h));
+      for(const c of cells){c.raw=c.s;c.s=plain(c.s);c.at=i=>c.x0+(c.x1-c.x0)*(i/Math.max(1,c.s.length));c.m=c.x0/2+c.x1/2}
       const R=[],days=[],loose=[],text=cells.map(c=>c.s).join('  ');
       for(const c of cells){const g=ranges(c.s),mk=marks(c.s);let rest=c.s;
         // a bare 1-3 beside day names is a date, not a shift
@@ -543,6 +547,7 @@ function readPages(pages){ // pages: [[{s,x,y,w,h}]] -> {shifts:[{wd,date,s,e,r}
         for(const m of mk)days.push({...m,x:mk.length>1?c.at(m.i+3):c.m});
         for(const m of rest.matchAll(/(?<![\d:.\/])(\d{1,2}):(\d{2})\s*(am|pm|ص|م)?(?![\d:])/g))loose.push({h:hour(m[1],m[2],m[3]),ap:m[3],x:c.at(m.index+2),c});
       }
+      if(!got.length){title.push(...days.filter(d=>d.date).map(d=>d.date));const m=!place&&text&&days.length&&l.t.map(t=>t.s).join(' ').match(/\bat (\S.*)$/);if(m)place=m[1].trim()}
       const kinds=new Set(days.map(d=>d.wd));
       if(kinds.size>=3&&!R.length&&!loose.length){ // a header row: one column per day
         if(cols&&fresh&&days.some(d=>d.date)!==cols.some(d=>d.date))for(const d of days){const c=cols.reduce((a,b)=>Math.abs(b.x-d.x)<Math.abs(a.x-d.x)?b:a);if(d.date&&!c.date){c.date=d.date;c.wd=d.wd}}
@@ -552,59 +557,97 @@ function readPages(pages){ // pages: [[{s,x,y,w,h}]] -> {shifts:[{wd,date,s,e,r}
       for(let i=0;i+1<loose.length;i+=2){const v=span(loose[i].h,loose[i+1].h,loose[i].ap||loose[i+1].ap);if(v){R.push({...v,n:1,x:(loose[i].x+loose[i+1].x)/2,c:loose[i].c,x0:loose[i].x,x1:loose[i+1].x});loose[i].ok=loose[i+1].ok=true}if(loose.length%2)break}
       if(cols){
         const step=Math.min(...cols.slice(1).map((c,i)=>c.x-cols[i].x)),to=x=>cols.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a),out=x=>Math.abs(to(x).x-x)>step*.75;
-        const lead=R.filter(r=>out(r.x)),side=cells.filter(c=>out(c.m)).some(c=>SUPV.test(c.s));
+        const lead=R.filter(r=>out(r.x)),side=cells.filter(c=>out(c.m)).map(c=>roleOf(c.s)).find(Boolean);
+        if(R.length)rowY.push({pg,y:l.y,h:lh});
+        for(const c of cells)if(out(c.m)&&!ranges(c.s).length&&/[a-z\u0621-\u064a]{2}/.test(c.s)&&!NOTNAME.test(c.s)){const n=c.raw.replace(/^[^A-Za-z\u0621-\u064a]+|[^A-Za-z\u0621-\u064a.)]+$/g,'').trim(),b=names[names.length-1];if(b&&b.pg===pg&&b.y1-l.y<lh*2.2&&b.y1>l.y)b.n+=' '+n,b.y1=l.y;else if(n.length>2)names.push({pg,n,y:l.y,y1:l.y})}
+        if(!R.length)for(const c of cells){const g=!out(c.m)&&below.get(to(c.m)),k=g&&roleOf(c.s);if(k&&g.y-l.y<lh*3){g.r=k;below.delete(to(c.m))}} // the role written under the time
         if(lead.length===1&&R.length===1){ // the shift is the row, and each day holds how many
-          for(const c of cells)if(/^\d{1,2}$/.test(c.s.trim())&&!out(c.m)){const d=to(c.m);got.push({...lead[0],n:Math.min(60,+c.s),d,r:side||SUPV.test(lead[0].c.s)?'S':'P'});fresh=false}
-        }else for(const r of R){if(out(r.x)){odd++;continue}got.push({...r,d:to(r.x),r:side||SUPV.test(r.c.s)?'S':'P'});fresh=false}
+          for(const c of cells)if(/^\d{1,2}$/.test(c.s.trim())&&!out(c.m)){const d=to(c.m);got.push({...lead[0],n:Math.min(60,+c.s),d,r:side||roleOf(lead[0].c.s)||'P'});fresh=false}
+        }else for(const r of R){if(out(r.x)){odd++;continue}const k=roleOf(r.c.s)||side,g={...r,d:to(r.x),r:k||'P',y:l.y,pg};got.push(g);if(!k)below.set(g.d,g);fresh=false}
         odd+=loose.filter(t=>!t.ok).length;continue}
       if(days.length)cur=days[0];
       if(R.length&&!cur){odd+=R.length;continue}
       const q=cx!==null&&R.length===1?cells.filter(c=>/^\d{1,2}$/.test(c.s.trim())&&Math.abs(c.m-cx)<40).sort((a,b)=>Math.abs(a.m-cx)-Math.abs(b.m-cx))[0]:null;
-      for(const r of R)got.push({...r,n:q?Math.min(60,+q.s):r.n,d:cur,r:SUPV.test(text)?'S':'P'});
+      for(const r of R)got.push({...r,n:q?Math.min(60,+q.s):r.n,d:cur,r:roleOf(text)||'P'});
     }
   }
-  return{odd,shifts:got.flatMap(g=>Array.from({length:g.n},()=>({wd:g.d.wd,date:g.d.date,s:g.s,e:g.e,r:g.r})))};
+  const near=a=>rowY.some(r=>r.pg===a.pg&&Math.abs(r.y-a.y)<r.h*3),people=new Map();
+  for(const a of names)if(near(a)&&!people.has(a.n.toLowerCase()))people.set(a.n.toLowerCase(),{...a,sup:false});
+  for(const g of got)if(g.r==='S'&&g.pg){const a=[...people.values()].filter(a=>a.pg===g.pg).sort((a,b)=>Math.abs(a.y-g.y)-Math.abs(b.y-g.y))[0];if(a)a.sup=true}
+  return{odd,title,place,names:[...people.values()].map(a=>({n:a.n.slice(0,60),sup:a.sup})),shifts:got.flatMap(g=>Array.from({length:g.n},()=>({wd:g.d.wd,date:g.d.date,s:g.s,e:g.e,r:g.r})))};
 }
 const PJ='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
 async function pdfPages(file){
   if(!window.pdfjsLib){await load(PJ+'pdf.min.js','sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e');
     const w=await fetch(PJ+'pdf.worker.min.js',{integrity:'sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2'});window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(await w.blob())}
-  const doc=await window.pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise,out=[];
-  for(let i=1;i<=Math.min(doc.numPages,40);i++){const p=await doc.getPage(i),v=p.getViewport({scale:1}),c=await p.getTextContent();
+  const doc=await window.pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise,out=[],n=Math.min(doc.numPages,40);
+  for(let i=1;i<=n;i++){const p=await doc.getPage(i),v=p.getViewport({scale:1}),c=await p.getTextContent();
     out.push(c.items.map(t=>{const m=window.pdfjsLib.Util.transform(v.transform,t.transform);return{s:t.str,x:m[4],y:-m[5],w:t.width,h:Math.hypot(m[2],m[3])||t.height||10}}))}
-  doc.destroy();return out;
+  if(out.flat().some(t=>t.s.trim())){doc.destroy();return{a:out}}
+  // No text: the pages are pictures, so read them twice at two sizes and compare.
+  const w=await reader(),a=[],b=[];
+  try{for(let i=1;i<=n;i++){say(`الملف صور، بقرأ صفحة ${i} من ${n}… ممكن تاخذ شوي.`);const p=await doc.getPage(i);a.push(await see(w,p,192/72));b.push(await see(w,p,4))}}
+  finally{w.terminate();doc.destroy()}
+  return{a,b};
+}
+const say=m=>{const e=$('i-m');if(e)e.textContent=m};
+const TJ='https://cdn.jsdelivr.net/npm/';
+async function reader(){ // Tesseract runs in this page; the pictures stay on the device
+  say('الملف صور، بجهز قارئ الصور… أول مرة بتاخذ شوي.');
+  const get=async(u,integrity)=>{const x=await fetch(TJ+u,{integrity});if(!x.ok)throw Error('http '+x.status);return x},js=(u,i)=>get(u,i).then(x=>x.blob());
+  if(!window.Tesseract)await load(TJ+'tesseract.js@7.0.0/dist/tesseract.min.js','sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM');
+  const[code,core]=await Promise.all([js('tesseract.js@7.0.0/dist/worker.min.js','sha384-iUyp1FxLBc4DYaSwxT1/G6elMdSh3vvQffNSmMiySoXDpk2XfS9ZcM4RjPSiqiw3'),js('tesseract.js-core@7.0.0/tesseract-core-simd-lstm.wasm.js','sha384-1PHRxr8cs/w6IDh6HZYHEHS+Li9cfjahWYKnioD1xvjs7wZD20qpwhD2+ZvhDmHU')]);
+  // One script with both parts: opened from a file, a worker may not load a second one. Its only download is the language file, checked like the rest.
+  const pre="const f0=self.fetch;self.fetch=(u,o)=>f0(u,{...o,integrity:'sha384-JI+fraGAoc5GBGIliuqzHRnP1nJyrukg5ggNSBv/TO+YOVj+6Te6XXQOx7ia10xq'});",workerPath=URL.createObjectURL(new Blob([pre,core,'\n;\n',code],{type:'text/javascript'}));
+  const w=await new Promise((ok,no)=>{setTimeout(()=>no(Error('reader timeout')),120000);window.Tesseract.createWorker('eng',1,{workerPath,workerBlobURL:false,cacheMethod:'none',langPath:TJ+'@tesseract.js-data/eng@1.0.0/4.0.0_best_int',errorHandler:no}).then(ok,no)});
+  await w.setParameters({tessedit_pageseg_mode:'6'});return w;
+}
+async function see(w,p,scale){
+  const v=p.getViewport({scale}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;const g=c.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await p.render({canvasContext:g,viewport:v}).promise;
+  // Fade pale marks (watermark, grid lines) and turn white-on-black headings into black-on-white.
+  const m=g.getImageData(0,0,c.width,c.height),d=m.data,W=c.width*4;
+  for(let y=0;y<c.height;y++){let dark=0;const o=y*W;for(let i=o;i<o+W;i+=4){const l=d[i]*.299+d[i+1]*.587+d[i+2]*.114;if(l<110)dark++;d[i]=Math.max(0,Math.min(255,(l-20)*1.7))}
+    const inv=dark>c.width/2;for(let i=o;i<o+W;i+=4){if(inv)d[i]=255-d[i];d[i+1]=d[i+2]=d[i]}}
+  g.putImageData(m,0,0);
+  const r=await w.recognize(c,{},{text:false,blocks:true});c.width=c.height=0;
+  const L=(r.data.blocks||[]).flatMap(b=>b.paragraphs).flatMap(q=>q.lines),hs=L.flatMap(l=>l.words).map(t=>t.bbox.y1-t.bbox.y0).sort((a,b)=>a-b),h=(hs[hs.length*.6|0]||16)/scale;
+  return L.flatMap(l=>l.words.map(t=>({s:t.text,x:t.bbox.x0/scale,y:-(l.bbox.y0+l.bbox.y1)/2/scale,w:(t.bbox.x1-t.bbox.x0)/scale,h})));
 }
 let imp=null;
 function choosePdf(){const i=document.createElement('input');i.type='file';i.accept='.pdf,application/pdf';i.onchange=async()=>{
   const bad=m=>show(`<h2>ما زبطت قراءة الملف</h2><p>${m}</p><button class="btn main" data-x style="width:100%">تم</button>`);
-  if(!i.files[0])return;show('<h2>بقرأ الملف…</h2>');
-  try{const pages=await pdfPages(i.files[0]);if(!pages.flat().some(t=>t.s.trim()))return bad('الملف صورة، ما فيه كتابة بقدر أقرأها. جرّب الـPDF الأصلي من البرنامج، مش المصوّر.');
-    const r=readPages(pages);if(!r.shifts.length)return bad(r.odd?'لقيت أوقات بس ما عرفت لأي يوم. لازم اسم اليوم أو تاريخه يكون بالملف.':'ما لقيت أوقات شفتات بالملف.');
-    const T=r.shifts.filter(x=>x.date).map(x=>+x.date).sort((a,b)=>a-b);let start;
+  if(!i.files[0])return;show('<h2>بقرأ الملف…</h2><p id="i-m" role="status"></p>');
+  try{const pages=await pdfPages(i.files[0]),r=readPages(pages.a),r2=pages.b&&readPages(pages.b);if(!pages.a.flat().length)return bad('الملف فاضي أو صورته مش واضحة.');
+    if(!r.shifts.length)return bad(r.odd?'لقيت أوقات بس ما عرفت لأي يوم. لازم اسم اليوم أو تاريخه يكون بالملف.':'ما لقيت أوقات شفتات بالملف.');
+    const T=(r.shifts.some(x=>x.date)?r.shifts.filter(x=>x.date).map(x=>+x.date):r.title.map(Number)).sort((a,b)=>a-b);let start;
     if(T.length){const a=new Date(T[0]);start=iso(new Date(a.getFullYear(),a.getMonth(),a.getDate()-(a.getDay()+1)%7));if(new Date(T[T.length-1])>plus(start,6))start=iso(a)}
     else start=empty(st)?st.start:iso(plus(Object.keys(every()).sort().pop(),7));
-    const last=plus(start,6),L=r.shifts.filter(x=>!x.date||x.date<=last);imp={L,start,odd:r.odd,more:r.shifts.length-L.length};preview();
+    const last=plus(start,6),L=r.shifts.filter(x=>!x.date||x.date<=last);const key=x=>x.wd+'|'+rng(x)+'|'+x.r,tally=q=>q.reduce((m,x)=>m.set(key(x),(m.get(key(x))||0)+1),new Map()),A=tally(r.shifts),B=r2&&tally(r2.shifts);
+    const unsure=B?[...new Set([...A.keys(),...B.keys()])].filter(k=>A.get(k)!==B.get(k)):[];
+    imp={L,start,odd:r.odd,more:r.shifts.length-L.length,names:r.names,place:r.place,pic:!!r2,unsure:[...new Set(unsure.map(k=>+k[0]))]};imp.add=!!imp.names.length&&!(every()[start]||st).people.length;preview();
   }catch(e){console.error(e);bad(e?.name==='PasswordException'?'الملف عليه كلمة سر.':'تأكد إنه PDF سليم وإنه في نت، وجرب كمان مرة.')}
 };i.click()}
 const empty=S=>!S.people.length&&!S.days.some(d=>d.length);
 const impDays=()=>{const w=plus(imp.start,0).getDay(),d=Array.from({length:7},()=>[]);for(const x of imp.L)d[(x.wd-w+7)%7].push({s:x.s,e:x.e,r:x.r});return d.map(a=>a.sort((a,b)=>a.s-b.s||a.e-b.e))};
 function preview(){
   const d=impDays(),old=every()[imp.start],on=old?old.days.flat().filter(x=>x.p).length:0,none=d.filter(a=>!a.length).length;
-  show(`<h2>الشفتات اللي بالملف</h2><div class="col"><label>أول يوم بالأسبوع<input id="i-s" type="date" value="${imp.start}"></label></div><p style="margin:10px 0">${imp.L.length} شفت، ${num(hours(imp.L))} ساعة. قارنهم بالملف قبل ما توافق.</p>
-  ${[imp.more&&'الملف فيه أكثر من أسبوع، أخذت أول أسبوع بس.',imp.odd&&'في '+imp.odd+' أوقات بالملف ما عرفت لأي شفت، فما انحسبت.',none&&'في '+none+' أيام بدون شفتات.',old?.days.flat().length&&'هالأسبوع موجود، وشفتاته رح تتبدل باللي بالملف'+(on?'، وبروح توزيع '+on+' شفت':'')+'. الموظفين بضلوا.'].filter(Boolean).map(m=>`<p style="color:var(--bad);font-weight:500">${m}</p>`).join('')}
-  <ul>${d.map((a,i)=>{const g=new Map();for(const x of a){const k=rng(x)+(x.r==='S'?' Sup':'');g.set(k,(g.get(k)||0)+1)}const t=plus(imp.start,i);
+  show(`<h2>الشفتات اللي بالملف</h2><div class="col"><label>أول يوم بالأسبوع<input id="i-s" type="date" value="${imp.start}"></label></div><p style="margin:10px 0">${imp.L.length} شفت، ${num(hours(imp.L))} ساعة. قارنهم بالملف قبل ما توافق.${imp.place?` المكان بالملف: <b><bdi>${esc(imp.place)}</bdi></b>`:''}</p>
+  ${[imp.unsure.length&&'قرأت الصورة مرتين، وفي أوقات طلعت مختلفة. دقق هالأيام: '+imp.unsure.sort((a,b)=>(a+1)%7-(b+1)%7).map(d=>WD[d]).join('، ')+'.',imp.more&&'الملف فيه أكثر من أسبوع، أخذت أول أسبوع بس.',imp.odd&&'في '+imp.odd+' أوقات بالملف ما عرفت لأي شفت، فما انحسبت.',none&&'في '+none+' أيام بدون شفتات.',old?.days.flat().length&&'هالأسبوع موجود، وشفتاته رح تتبدل باللي بالملف'+(on?'، وبروح توزيع '+on+' شفت':'')+'. الموظفين بضلوا.'].filter(Boolean).map(m=>`<p style="color:var(--bad);font-weight:500">${m}</p>`).join('')}
+  <ul>${d.map((a,i)=>{const g=new Map();for(const x of a){const k=rng(x)+TAG[x.r];g.set(k,(g.get(k)||0)+1)}const t=plus(imp.start,i);
     return`<li><details><summary><b>${WD[t.getDay()]} ${t.getDate()}/${t.getMonth()+1}</b>: ${a.length} شفت، ${num(hours(a))} ساعة</summary>${[...g].map(([k,n])=>`<div><bdi class="ltr">${k}</bdi>${n>1?' × '+n:''}</div>`).join('')}</details></li>`}).join('')}</ul>
+  ${imp.names.length?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="i-p" style="width:22px;min-height:22px;flex:none" ${imp.add?'checked':''}>ضيف أسماء الموظفين من الملف (${imp.names.length})، بدون توزيع</label><details style="margin:4px 0 12px"><summary>شوف الأسماء</summary>${imp.names.map(p=>`<div><bdi>${esc(p.n)}</bdi>${p.sup?' · Supervisor':''}</div>`).join('')}</details>`:''}
   <div class="col"><button class="btn main" data-act="imp">اعمل الأسبوع</button><button class="btn" data-x>إلغاء</button></div>`);
 }
 // The people of a week, ready for the week after it.
 const nextPeople=(S,right)=>S.people.map(p=>{const L=shiftsOf(p.n,S),h=new Set(L.map(x=>x.d));let c=0,i=6;while(i>=0&&h.has(i)){c++;i--}
   return{...p,run:right?(i<0?c+p.run:c):0,fri:right?Math.max(0,...L.filter(x=>x.d===6).map(x=>x.e)):0,pref:L.length?L.reduce((t,x)=>t+x.s,0)/L.length:p.pref}});
 function useImport(){
-  const d=impDays(),t=Date.now().toString(36),days=d.map((a,i)=>a.map((x,k)=>({id:'f'+i+'k'+k+t,...x,p:null}))),caps=d.map(a=>hours(a)),w=imp.start;D.close();
+  const d=impDays(),t=Date.now().toString(36),days=d.map((a,i)=>a.map((x,k)=>({id:'f'+i+'k'+k+t,...x,p:null}))),caps=d.map(a=>hours(a)),w=imp.start,more=imp.add?imp.names:[],join=P=>{const h=new Set(P.map(p=>p.n.toLowerCase()));return[...P,...more.filter(p=>!h.has(p.n.toLowerCase())).map(p=>({n:p.n,pref:null,fri:0,run:0,sup:p.sup}))]};D.close();
   if(w!==st.start&&weeks[w])open(w);
-  if(w===st.start)change(()=>{st.days=days;st.caps=caps});
+  if(w===st.start)change(()=>{st.days=days;st.caps=caps;st.people=join(st.people)});
   else{const all=every(),k=Object.keys(all).filter(s=>s<w).sort().pop()||st.start,src=all[k];
-    const nx=clean({...blank(),team:src.team,site:src.site,start:w,caps,days,people:nextPeople(src,iso(plus(k,7))===w)});
+    const nx=clean({...blank(),team:src.team,site:src.site,start:w,caps,days,people:join(nextPeople(src,iso(plus(k,7))===w))});
     if(!empty(st)||base[st.start])weeks[st.start]=st;st=nx;hist=[]}
   sel=null;day=0;imp=null;render();save();toast('جهز الأسبوع، ضل توزّع الموظفين');
 }
@@ -617,6 +660,7 @@ function settings(){show(`<h2>الإعدادات</h2><div class="col">
 function caps(){show(`<h2>الساعات المسموحة</h2><p>كم ساعة مسموح توزع كل يوم؟ الأرقام المبدئية من مجموع ساعات الجدول الأصلي.</p><div class="two">${DAYS.map((d,i)=>`<label>${d[0]}<input id="c${i}" type="number" inputmode="decimal" min="0" step="0.5" value="${st.caps[i]}"></label>`).join('')}</div><br><div class="col"><button class="btn main" data-act="caps">احفظ</button><button class="btn" data-x>إلغاء</button></div>`)}
 function team(){show(`<h2>الموظفين</h2><div class="col"><label>ضيف أسماء، كل اسم بسطر<textarea id="t-n" rows="3"></textarea></label><button class="btn main" data-act="addp">ضيف</button></div><br>${PEOPLE.map((p,i)=>`<div class="pl"><input data-ren="${i}" value="${esc(p.n)}" maxlength="60" aria-label="الاسم"><label><input type="checkbox" data-sup="${i}" ${p.sup?'checked':''}>Supervisor</label><button class="danger" data-act="delp" data-i="${i}" aria-label="احذف ${esc(p.n)}">✕</button></div>`).join('')}<br><button class="btn main" data-x style="width:100%">تم</button>`)}
 D.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+  if(t.id==='i-p'){imp.add=t.checked;return}
   if(t.id==='i-s'){if(/^\d{4}-\d\d-\d\d$/.test(t.value)){imp.start=t.value;preview()}else t.value=imp.start;return}
   if(d.bn!==undefined){const b=ses.list.find(x=>x.id===+d.bn),n=t.value.trim();if(!n){t.value=b.name;return}
     try{await rpc('team_branch_save',{p_code:ses.code,p_id:b.id,p_name:n});b.name=n;saveSes();render();toast('تغيّر الاسم')}catch(x){t.value=b.name;toast(x.code==='name_exists'?'في فرع بهالاسم':'ما زبط، جرب كمان مرة')}return}
