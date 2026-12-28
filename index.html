@@ -22,6 +22,9 @@ bdi,.ltr{direction:ltr;unicode-bidi:isolate}
 #gate form{background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:20px;width:min(400px,100%);display:grid;gap:10px}
 #gate h1{font-size:26px}#gate p{margin:0}#gate label{display:grid;gap:4px;font-size:14px}
 #gate input{min-height:46px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+#wk,#br,#lo{min-height:36px}#lo{padding:0 12px}#lo[hidden]{display:none}
+.pw{position:relative;display:block}#gate .pw input,dialog .pw input{padding-left:50px;padding-right:12px;direction:ltr;text-align:right}
+.eye{position:absolute;left:1px;top:0;height:100%;width:46px;display:grid;place-items:center}.eye[aria-pressed=true] .cut{display:none}.pw input::-ms-reveal{display:none}
 #g-m{color:var(--bad);font-weight:500}
 @media print{html,body{height:auto;display:block;overflow:visible;background:#fff;color:#000}body>*:not(#print){display:none!important}#print{display:block}
 #print h1{font-size:20px}#print table{min-width:0;font-size:var(--ps,13px)}#print th,#print td{border:1px solid #999;padding:5px 6px}#print thead th{background:#000!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#print tr{break-inside:avoid}}
@@ -51,7 +54,7 @@ h1{font-size:22px;line-height:1.15;margin:0}
 #days [aria-selected=true]{background:var(--bg);font-weight:700}
 </style>
 <header>
-<div class="top"><div><h1 id="ttl"></h1><small id="sub"></small><small id="net" role="status"></small><div class="sels"><select id="br" aria-label="الفرع" hidden></select><select id="wk" aria-label="الأسبوع"></select></div></div>
+<div class="top"><div><h1 id="ttl"></h1><small id="sub"></small><small id="net" role="status"></small><div class="sels"><select id="br" aria-label="الفرع" hidden></select><select id="wk" aria-label="الأسبوع"></select><button class="btn" id="lo">تسجيل خروج</button></div></div>
 <div class="acts"><button class="btn" id="undo" disabled>تراجع</button><button class="btn" id="fill">وزّع الباقي</button><button class="btn" id="imp">ارفع PDF</button><button class="btn" id="nw">أسبوع جديد</button><button class="btn" id="more">نزّل PDF</button><button class="btn main" id="set">الإعدادات</button></div></div>
 <div id="sum"></div>
 <div class="stat"><span id="left" role="status">جاري التحميل…</span><button id="warns"></button></div>
@@ -131,7 +134,7 @@ dialog ul{margin:0 0 12px;padding:0;list-style:none}dialog li{border-top:1px sol
 <div id="ghost" dir="ltr" hidden></div><div id="toast" role="status" hidden></div>
 <div id="gate"><form id="g-f"><h1>جدول الشفتات</h1><p id="g-t">جاري التحميل…</p>
 <label>اسمك<input id="g-n" autocomplete="name" maxlength="40" required></label>
-<label>الرمز<input id="g-c" type="password" autocomplete="current-password" maxlength="72" required></label>
+<label>الرمز<span class="pw"><input id="g-c" type="password" autocomplete="current-password" maxlength="72" required><button type="button" class="eye" aria-label="أظهر الرمز" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="cut" d="M4 4l16 16"/></svg></button></span></label>
 <p id="g-m" role="alert"></p><button class="btn main" id="g-b">ادخل</button></form></div><dialog id="dlg"></dialog><section id="print"></section>
 
 <script>
@@ -416,6 +419,8 @@ $('more').onclick=()=>show(`<h2>PDF وتصدير</h2><div class="col">${day<7?`<
 $('warns').onclick=()=>show(`<h2>التنبيهات</h2><ul>${st.days.flatMap((d,i)=>d.filter(x=>W[i+x.id]).map(x=>`<li><b><bdi>${esc(x.p)}</bdi></b> ${DAYS[i][0]} <bdi>${rng(x)}</bdi><br>${esc(W[i+x.id].join('، '))} <button data-go="${i}" style="text-decoration:underline">روح لليوم</button></li>`)).join('')}</ul><button class="btn main" data-x style="width:100%">تم</button>`);
 $('set').onclick=()=>settings();
 $('imp').onclick=choosePdf;
+$('lo').onclick=()=>acts.out();
+document.addEventListener('click',e=>{const b=e.target.closest('.eye');if(!b)return;e.preventDefault();const i=b.previousElementSibling,on=i.type==='password';i.type=on?'text':'password';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'أخفي الرمز':'أظهر الرمز');i.focus()});
 $('br').onchange=e=>openBranch(+e.target.value);
 $('nw').onclick=()=>acts.next();
 $('sum').onclick=e=>{if(e.target.closest('#capb'))caps()};
@@ -655,7 +660,7 @@ function useImport(){
 // ---- settings, team, weeks, backup
 function settings(){show(`<h2>الإعدادات</h2><div class="col">
   <label>اسم الفريق<input id="s-t" value="${esc(st.team)}" maxlength="60"></label><label>المكان (اختياري)<input id="s-p" value="${esc(st.site)}" maxlength="60"></label><label>اسمك (بطلع مع تعديلاتك)<input id="s-n" value="${esc(ses?.name||'')}" maxlength="40"></label>
-  <button class="btn main" data-act="keep">احفظ</button><button class="btn" data-act="team">الموظفين (${PEOPLE.length})</button><button class="btn" data-act="capd">الساعات المسموحة</button><button class="btn" data-act="down">نزّل نسخة احتياطية</button><button class="btn" data-act="up">افتح نسخة احتياطية</button><button class="btn" data-act="log">سجل التعديلات</button>${ses?.role==='manager'?'<button class="btn" data-act="branches">الفروع والرموز</button><button class="btn" data-act="code">غيّر رمز المدير</button>':'<button class="btn" data-act="mine">غيّر رمز الفرع</button>'+(ses?.manager===false?'<button class="btn" data-act="code">اعمل رمز المدير</button>':'')}<button class="btn danger" data-act="out">اطلع من هالجهاز</button><button class="btn" data-x>إلغاء</button></div>
+  <button class="btn main" data-act="keep">احفظ</button><button class="btn" data-act="team">الموظفين (${PEOPLE.length})</button><button class="btn" data-act="capd">الساعات المسموحة</button><button class="btn" data-act="down">نزّل نسخة احتياطية</button><button class="btn" data-act="up">افتح نسخة احتياطية</button><button class="btn" data-act="log">سجل التعديلات</button>${ses?.role==='manager'?'<button class="btn" data-act="branches">الفروع والرموز</button><button class="btn" data-act="code">غيّر رمز المدير</button>':'<button class="btn" data-act="mine">غيّر رمز الفرع</button>'+(ses?.manager===false?'<button class="btn" data-act="code">اعمل رمز المدير</button>':'')}<button class="btn danger" data-act="out">تسجيل خروج</button><button class="btn" data-x>إلغاء</button></div>
   <p style="margin:12px 0 0;font-size:14px">الجدول مشترك: كل اللي معه رمز الفرع بشوف نفس الجدول، وأي تعديل بوصل للكل خلال ثواني.</p>`)}
 function caps(){show(`<h2>الساعات المسموحة</h2><p>كم ساعة مسموح توزع كل يوم؟ الأرقام المبدئية من مجموع ساعات الجدول الأصلي.</p><div class="two">${DAYS.map((d,i)=>`<label>${d[0]}<input id="c${i}" type="number" inputmode="decimal" min="0" step="0.5" value="${st.caps[i]}"></label>`).join('')}</div><br><div class="col"><button class="btn main" data-act="caps">احفظ</button><button class="btn" data-x>إلغاء</button></div>`)}
 function team(){show(`<h2>الموظفين</h2><div class="col"><label>ضيف أسماء، كل اسم بسطر<textarea id="t-n" rows="3"></textarea></label><button class="btn main" data-act="addp">ضيف</button></div><br>${PEOPLE.map((p,i)=>`<div class="pl"><input data-ren="${i}" value="${esc(p.n)}" maxlength="60" aria-label="الاسم"><label><input type="checkbox" data-sup="${i}" ${p.sup?'checked':''}>Supervisor</label><button class="danger" data-act="delp" data-i="${i}" aria-label="احذف ${esc(p.n)}">✕</button></div>`).join('')}<br><button class="btn main" data-x style="width:100%">تم</button>`)}
@@ -668,6 +673,7 @@ D.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.ren!==undefined){const p=st.people[+d.ren],n=t.value.trim();if(!n||(n!==p.n&&P[n])){t.value=p.n;return toast(n?'الاسم موجود':'الاسم فاضي')}
     change(()=>{const o=p.n;p.n=n;st.days.flat().forEach(x=>{if(x.p===o)x.p=n});if(o!==n&&st.off[o]){st.off[n]=st.off[o];delete st.off[o]}})}
 });
+const EYE=document.querySelector('#gate .eye').outerHTML;
 const mkCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join(''); // no letters that look alike
 let made=[];
 function codes(done,bad){made=done;show(`<h2>رموز الفروع</h2>${bad.length?`<p style="color:var(--bad)">ما انضافوا: ${esc(bad.join('، '))}</p>`:''}${done.length?`<p>انسخ الرموز هسه وابعت لكل فرع رمزه. ما بتقدر تشوفها مرة ثانية، بس بتقدر تعمل رمز جديد.</p><ul>${done.map(([n,c])=>`<li><b>${esc(n)}</b>: <bdi class="ltr" style="user-select:all">${c}</bdi></li>`).join('')}</ul>`:''}<div class="col">${done.length?'<button class="btn main" data-act="copyc">انسخ الكل</button>':''}<button class="btn" data-act="branches">رجوع للفروع</button></div>`)}
@@ -688,8 +694,8 @@ const acts={
     show(`<h2>سجل التعديلات</h2><p>آخر 30 حفظ لهالأسبوع.</p><ul>${logs.map((l,i)=>`<li><b><bdi>${esc(l.by||'بدون اسم')}</bdi></b> ${esc(when(l.at))}${i?` <button data-act="back" data-i="${i}" style="text-decoration:underline">رجّع لهاي النسخة</button>`:' (الحالية)'}</li>`).join('')}</ul><button class="btn main" data-x style="width:100%">تم</button>`)},
   back(b){const o=clean({...logs[+b.dataset.i].data,start:st.start});D.close();sel=null;change(()=>{st=o});toast('رجعت النسخة، بتقدر تعمل تراجع')},
   imp:()=>useImport(),
-  code(){const m=ses.role==='manager';show(`<h2>${m?'غيّر رمز المدير':'اعمل رمز المدير'}</h2><p>${m?'الرمز القديم بوقف على كل الأجهزة. رموز الفروع بتضل زي ما هي.':'رمز المدير بفتح كل الفروع وبتحكم برموزها. بنعمل مرة وحدة بس، فما تعطيه لحدا. رمز هالفرع بضل زي ما هو.'}</p><div class="col"><label>رمز المدير الجديد، 8 خانات أو أكثر<input id="n-c" type="password" autocomplete="new-password" maxlength="72"></label><button class="btn main" data-act="codeok">احفظ</button><button class="btn" data-x>إلغاء</button></div>`)},
-  mine(){show(`<h2>غيّر رمز الفرع</h2><p>الرمز القديم بوقف، وكل الباقين بالفرع لازم يدخلوا بالرمز الجديد.</p><div class="col"><label>الرمز الجديد، 8 خانات أو أكثر<input id="n-c" type="password" autocomplete="new-password" maxlength="72"></label><button class="btn main" data-act="mineok">غيّره</button><button class="btn" data-x>إلغاء</button></div>`)},
+  code(){const m=ses.role==='manager';show(`<h2>${m?'غيّر رمز المدير':'اعمل رمز المدير'}</h2><p>${m?'الرمز القديم بوقف على كل الأجهزة. رموز الفروع بتضل زي ما هي.':'رمز المدير بفتح كل الفروع وبتحكم برموزها. بنعمل مرة وحدة بس، فما تعطيه لحدا. رمز هالفرع بضل زي ما هو.'}</p><div class="col"><label>رمز المدير الجديد، 8 خانات أو أكثر<span class="pw"><input id="n-c" type="password" autocomplete="new-password" maxlength="72">${EYE}</span></label><button class="btn main" data-act="codeok">احفظ</button><button class="btn" data-x>إلغاء</button></div>`)},
+  mine(){show(`<h2>غيّر رمز الفرع</h2><p>الرمز القديم بوقف، وكل الباقين بالفرع لازم يدخلوا بالرمز الجديد.</p><div class="col"><label>الرمز الجديد، 8 خانات أو أكثر<span class="pw"><input id="n-c" type="password" autocomplete="new-password" maxlength="72">${EYE}</span></label><button class="btn main" data-act="mineok">غيّره</button><button class="btn" data-x>إلغاء</button></div>`)},
   async mineok(b){const v=$('n-c').value;if(v.length<8)return toast('الرمز لازم 8 خانات أو أكثر');b.disabled=true;
     try{await rpc('team_change_code',{p_code:ses.code,p_new:v,p_branch:ses.branch});ses.code=v;saveSes();D.close();toast('تغيّر رمز الفرع')}
     catch(x){b.disabled=false;toast(x.code==='taken'?'ما بزبط هالرمز، اختار غيره':'ما زبط، جرب كمان مرة')}},
