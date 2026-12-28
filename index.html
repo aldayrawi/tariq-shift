@@ -435,15 +435,16 @@ function auto(ds){
 // ---- export
 const rows=i=>[...st.days[i]].sort((a,b)=>a.s-b.s||b.e-a.e);
 const offOf=i=>PEOPLE.filter(p=>!st.days[i].some(x=>x.p===p.n)).map(p=>p.n);
-const load=u=>new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=j;document.head.append(s)});
+// The browser runs a PDF file only if it matches this fingerprint, so a new version needs a new one.
+const load=(u,sum)=>new Promise((r,j)=>{const s=document.createElement('script');s.integrity=sum;s.crossOrigin='anonymous';s.src=u;s.onload=r;s.onerror=j;document.head.append(s)});
 const EN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 async function pdf(one,b){
   // The PDF font has Latin letters only, so Arabic names go through the print window, which can also save a PDF.
   if(/[^\x20-\xff]/.test(st.team+st.site+PEOPLE.map(p=>p.n).join('')))return paper(one);
   const old=b.textContent;b.disabled=true;b.textContent='بجهز الملف…';
   try{
-    if(!window.jspdf)await load('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
-    if(!window.jspdf.jsPDF.API.autoTable)await load('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js');
+    if(!window.jspdf)await load('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js','sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk');
+    if(!window.jspdf.jsPDF.API.autoTable)await load('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js','sha384-fCAW/rDWORTbQXSiB7mOg0QtQ5c+r0f544y6XoKjuVva0nMBlCpNUjiFeG5iMdS3');
   }catch{b.disabled=false;b.textContent=old;return paper(one)}
   const o=new window.jspdf.jsPDF({unit:'pt',format:'a4',orientation:one?'p':'l'}),dt=i=>plus(st.start,i),sh=i=>EN[dt(i).getDay()]+' '+dt(i).getDate(),lg=i=>EN[dt(i).getDay()]+' '+dt(i).getDate()+' '+MO[dt(i).getMonth()]+' '+dt(i).getFullYear();
   const h=one?dayH(day):weekH(),tot='Shifts: '+h.n+'   Hours: '+num(h.all)+'   Allowed: '+num(h.cap)+'   '+(h.cap<h.done?'Over: ':'Left: ')+num(Math.abs(h.cap-h.done));
