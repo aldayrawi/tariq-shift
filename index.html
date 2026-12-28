@@ -54,7 +54,7 @@ h1{font-size:22px;line-height:1.15;margin:0}
 #days [aria-selected=true]{background:var(--bg);font-weight:700}
 </style>
 <header>
-<div class="top"><div><h1 id="ttl"></h1><small id="sub"></small><small id="net" role="status"></small><div class="sels"><select id="br" aria-label="الفرع" hidden></select><select id="wk" aria-label="الأسبوع"></select><button class="btn" id="lo">تسجيل خروج</button></div></div>
+<div class="top"><button class="btn" id="mu" aria-label="تراجع" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button><button class="btn main" id="mm">القائمة</button><div class="hd"><h1 id="ttl"></h1><small id="sub"></small><small id="net" role="status"></small><div class="sels"><select id="br" aria-label="الفرع" hidden></select><select id="wk" aria-label="الأسبوع"></select><button class="btn" id="lo">تسجيل خروج</button></div></div>
 <div class="acts"><button class="btn" id="undo" disabled>تراجع</button><button class="btn" id="fill">وزّع الباقي</button><button class="btn" id="imp">ارفع PDF</button><button class="btn" id="nw">أسبوع جديد</button><button class="btn" id="more">نزّل PDF</button><button class="btn main" id="set">الإعدادات</button></div></div>
 <div id="sum"></div>
 <div class="stat"><span id="left" role="status">جاري التحميل…</span><button id="warns"></button></div>
@@ -127,10 +127,37 @@ dialog ul{margin:0 0 12px;padding:0;list-style:none}dialog li{border-top:1px sol
 .dd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dd button[aria-pressed=true]{background:var(--bad);color:var(--bg);border-color:var(--bad)}
 </style>
 <aside id="tray" aria-label="الموظفين">
-<div class="th"><input id="q" type="search" placeholder="دوّر على موظف" aria-label="دوّر على موظف" autocomplete="off"><button class="btn main" data-team>موظف جديد</button></div>
+<div class="th"><input id="q" type="search" placeholder="دوّر على موظف" aria-label="دوّر على موظف" autocomplete="off"><button class="btn main" data-team aria-label="موظف جديد"><span class="mw">موظف جديد</span><span class="mn">+ موظف</span></button></div>
 <div id="sel" hidden></div>
 <div id="people"></div>
 </aside>
+<style>
+.mn,#mm,#mu{display:none}
+@media(max-width:619px){
+.mw{display:none}.mn{display:inline}
+body{height:100dvh}
+header{padding:8px 12px 0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+.hd{order:-1;display:contents}
+.hd h1{font-size:19px;grid-column:1;grid-row:1;align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mu,#mm{display:grid;place-items:center;grid-row:1;min-height:44px}#mu{grid-column:2;width:44px;padding:0}#mm{grid-column:3}
+#sub,.acts,#lo{display:none}
+.hd small{grid-column:1/-1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#net{grid-row:3}
+.sels{grid-column:1/-1;grid-row:2;flex-wrap:nowrap}.sels select{flex:1}#wk,#br{min-height:44px}#net{max-width:68%;min-height:18px}.tst{grid-column:1!important;grid-row:1;align-self:end;font-size:11px!important;line-height:1}
+#sum{gap:0;margin-top:6px;background:light-dark(#ffffffb0,#00000045);border-radius:8px}
+#sum>*{background:none;border-radius:0;min-height:44px;padding:4px 6px;font-size:12px;text-align:center}#sum>*+*{border-inline-start:1px solid light-dark(#0002,#fff3)}#sum b{font-size:16px}#sum .bad{background:var(--bad);border-radius:8px}
+#left{display:none}.stat{position:absolute;inset-inline-end:12px;top:103px;min-height:0}.stat button{min-height:30px;font-size:13px}.stat button:empty{display:none}
+#days{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin:6px -8px 0;padding:0;overflow:visible}
+#days button{padding:5px 0;font-size:14px;line-height:1.3}#days b{font-size:12px;font-weight:500}#days [aria-selected=true] b{font-weight:700}
+#board{padding:4px 12px 24px}
+.grp{display:block;border-top:1px solid var(--line);padding:8px 0 10px}.grp:first-child{border-top:0}
+.grp>div:first-child{display:flex;gap:8px;align-items:baseline;margin-bottom:6px}.grp h2{margin:0}.grp p{margin:0}
+.slots{grid-template-columns:1fr 1fr}.ed{display:none}.slot .put{padding:4px 10px;font-size:14px;overflow-wrap:anywhere}.grip{width:32px}.slot.full .put{padding-inline-start:0}
+#tray{padding:8px 0 calc(8px + env(safe-area-inset-bottom))}.th{padding:0 12px 8px}
+#people{grid-template-rows:auto;grid-auto-columns:138px;padding:2px 12px 2px}
+#sel{padding:0 12px 6px}#toast{bottom:150px}
+}
+</style>
 <div id="ghost" dir="ltr" hidden></div><div id="toast" role="status" hidden></div>
 <div id="gate"><form id="g-f"><h1>جدول الشفتات</h1><p id="g-t">جاري التحميل…</p>
 <label>اسمك<input id="g-n" autocomplete="name" maxlength="40" required></label>
@@ -181,18 +208,18 @@ const scan=()=>{W={};for(const p of PEOPLE)Object.assign(W,check(p.n))};
 const dayH=i=>({n:st.days[i].length,on:st.days[i].filter(x=>x.p).length,all:hours(st.days[i]),done:hours(st.days[i].filter(x=>x.p)),cap:st.caps[i]});
 const weekH=()=>DAYS.map((_,i)=>dayH(i)).reduce((a,b)=>({n:a.n+b.n,on:a.on+b.on,all:a.all+b.all,done:a.done+b.done,cap:a.cap+b.cap}));
 function sums(){const h=day<7?dayH(day):weekH(),left=h.cap-h.done,gap=h.cap-h.all;
-  $('sum').innerHTML=`<div>الشفتات<b><bdi>${h.on} / ${h.n}</bdi></b></div><div>مجموع الساعات<b>${num(h.all)}</b></div><button id="capb">المسموح<b>${num(h.cap)}</b></button><div class="${left<0?'bad':''}">${left<0?'زايد':'ضايل'}<b>${num(Math.abs(left))}</b></div>`;
+  $('sum').innerHTML=`<div>الشفتات<b><bdi>${h.on} / ${h.n}</bdi></b></div><div><span class="mw">مجموع </span>الساعات<b>${num(h.all)}</b></div><button id="capb">المسموح<b>${num(h.cap)}</b></button><div class="${left<0?'bad':''}">${left<0?'زايد':'ضايل'}<b>${num(Math.abs(left))}</b></div>`;
   return gap>0?'، وفي '+num(gap)+' ساعة مسموحة بدون شفت':gap<0?'، والشفتات أكثر من المسموح بـ '+num(-gap)+' ساعة':''}
 function render(){
   if(drag?.on)return;
   sync();if(sel&&!P[sel])sel=null;scan();
   $('ttl').textContent=st.team||'جدول الشفتات';$('sub').textContent=st.site;document.title=st.team||'جدول الشفتات';
   const open=st.days.map(d=>d.filter(x=>!x.p).length),tot=open.reduce((a,b)=>a+b,0);
-  $('days').innerHTML=[...DAYS.map((d,i)=>`<button role="tab" data-day="${i}" aria-selected="${day===i}"><b>${d[0]}</b>${open[i]?'ضايل '+open[i]:'كامل'}</button>`),`<button role="tab" data-day="7" aria-selected="${day===7}"><b>الأسبوع</b>الكل</button>`].join('');
+  $('days').innerHTML=[...DAYS.map((d,i)=>`<button role="tab" data-day="${i}" aria-selected="${day===i}"><b><span class="mw">${d[0]}</span><span class="mn">${d[0].replace('ال','')}</span></b><span class="mw">${open[i]?'ضايل '+open[i]:'كامل'}</span><span class="mn">${open[i]||(st.days[i].length?'✓':'–')}</span></button>`),`<button role="tab" data-day="7" aria-selected="${day===7}"><b><span class="mw">الأسبوع</span><span class="mn">الكل</span></b><span class="mw">الكل</span><span class="mn">${tot||'✓'}</span></button>`].join('');
   const D0=day<7?st.days[day]:st.days.flat(),op=D0.filter(x=>!x.p).length;$('left').textContent=(!D0.length?'ما في شفتات لسا':op?'ضايل '+op+' شفت بدون موظف':'كل الشفتات موزعة')+sums();
   const ws=[...new Set([...Object.keys(weeks),st.start])].sort();$('wk').innerHTML=ws.map(w=>{const a=plus(w,0),b=plus(w,6);return`<option value="${w}" ${w===st.start?'selected':''}>${a.getDate()}/${a.getMonth()+1} لـ ${b.getDate()}/${b.getMonth()+1}</option>`}).join('');
   $('br').hidden=!(ses?.list?.length>1);if(!$('br').hidden)$('br').innerHTML=ses.list.map(b=>`<option value="${b.id}" ${b.id===ses.branch?'selected':''}>${esc(b.name)}</option>`).join('');
-  const wc=Object.keys(W).length;$('warns').textContent=wc?'التنبيهات: '+wc:'';$('undo').disabled=!hist.length;
+  const wc=Object.keys(W).length;$('warns').textContent=wc?'التنبيهات: '+wc:'';$('undo').disabled=$('mu').disabled=!hist.length;
   document.body.classList.toggle('week',day===7);document.body.classList.toggle('pick',!!sel);
   day===7?week():board();tray();
 }
@@ -201,7 +228,7 @@ function board(){
   const g=new Map();
   [...st.days[day]].sort((a,b)=>a.s-b.s||rank(a.r)-rank(b.r)||a.e-b.e).forEach(x=>{const k=x.s+'|'+x.e+'|'+x.r;g.has(k)||g.set(k,[]);g.get(k).push(x)});
   $('board').innerHTML=[...g.values()].map(L=>`<section class="grp"><div><h2><bdi>${rng(L[0])}</bdi></h2><p>${ROLE[L[0].r]}</p></div><div class="slots">${L.map(x=>{const w=W[day+x.id];
-    return `<div class="slot ${x.p?'full':''}" data-slot="${esc(x.id)}">${x.p?`<span class="grip" data-from="${esc(x.id)}" aria-hidden="true"><svg width="14" height="20" fill="currentColor"><circle cx="3" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="3" cy="10" r="2"/><circle cx="11" cy="10" r="2"/><circle cx="3" cy="17" r="2"/><circle cx="11" cy="17" r="2"/></svg></span>`:''}<button class="put" ${x.p?`data-from="${esc(x.id)}"`:''}>${x.p?`<bdi>${esc(x.p)}</bdi>${w?`<em>${esc(w.join('، '))}</em>`:''}`:'اسحب موظف لهون'}</button><button class="ed" data-ed="${esc(x.id)}" aria-label="تعديل الشفت">⋯</button></div>`}).join('')}</div></section>`).join('')+'<button class="btn" id="add">ضيف شفت</button>'+(st.days[day].length?'<button class="btn" id="cp" style="width:100%;margin-top:8px">انسخ شفتات هاليوم لكل الأيام</button>':'');
+    return `<div class="slot ${x.p?'full':''}" data-slot="${esc(x.id)}">${x.p?`<span class="grip" data-from="${esc(x.id)}" aria-hidden="true"><svg width="14" height="20" fill="currentColor"><circle cx="3" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="3" cy="10" r="2"/><circle cx="11" cy="10" r="2"/><circle cx="3" cy="17" r="2"/><circle cx="11" cy="17" r="2"/></svg></span>`:''}<button class="put" ${x.p?`data-from="${esc(x.id)}"`:''}>${x.p?`<bdi>${esc(x.p)}</bdi>${w?`<em>${esc(w.join('، '))}</em>`:''}`:'<span class="mw">اسحب موظف لهون</span><span class="mn">فاضي</span>'}</button><button class="ed" data-ed="${esc(x.id)}" aria-label="تعديل الشفت">⋯</button></div>`}).join('')}</div></section>`).join('')+'<button class="btn" id="add">ضيف شفت</button>'+(st.days[day].length?'<button class="btn" id="cp" style="width:100%;margin-top:8px">انسخ شفتات هاليوم لكل الأيام</button>':'');
 }
 function week(){
   // Only the table is redrawn, so typing in the search box and the sideways scroll survive an update from another device.
@@ -400,6 +427,7 @@ function edit(id){
 function offs(n){show(`<h2><bdi>${esc(n)}</bdi></h2><p>اختار الأيام اللي طالبها أوف:</p><div class="dd">${DAYS.map((d,i)=>`<button class="btn" data-off="${i}" data-n="${esc(n)}" aria-pressed="${(st.off[n]||[]).includes(i)}">${d[0]}</button>`).join('')}</div><br><button class="btn main" data-x style="width:100%">تم</button>`)}
 D.addEventListener('click',e=>{
   const b=e.target.closest('button');if(e.target===D||b?.dataset.x!==undefined)return D.close();if(!b)return;const d=b.dataset;
+  if(d.menu){D.close();return $(d.menu).click()}
   if(d.ok!==undefined){
     const rd=i=>{const[a,c]=$(i).value.split(':');return +a+c/60},s=rd('e-s');let en=rd('e-e');if(!isFinite(s)||!isFinite(en))return;if(en<=s)en+=24;
     const v={s,e:en,r:$('e-r').value,p:$('e-p').value||null};
@@ -419,6 +447,8 @@ $('more').onclick=()=>show(`<h2>PDF وتصدير</h2><div class="col">${day<7?`<
 $('warns').onclick=()=>show(`<h2>التنبيهات</h2><ul>${st.days.flatMap((d,i)=>d.filter(x=>W[i+x.id]).map(x=>`<li><b><bdi>${esc(x.p)}</bdi></b> ${DAYS[i][0]} <bdi>${rng(x)}</bdi><br>${esc(W[i+x.id].join('، '))} <button data-go="${i}" style="text-decoration:underline">روح لليوم</button></li>`)).join('')}</ul><button class="btn main" data-x style="width:100%">تم</button>`);
 $('set').onclick=()=>settings();
 $('imp').onclick=choosePdf;
+$('mu').onclick=()=>$('undo').click();
+$('mm').onclick=()=>show(`<h2>القائمة</h2><div class="col">${[['imp','ارفع PDF'],['fill','وزّع الباقي'],['nw','أسبوع جديد'],['more','نزّل PDF أو اطبع'],['set','الإعدادات'],['lo','تسجيل خروج']].map(([k,t],i)=>`<button class="btn ${i?'':'main'}" data-menu="${k}">${t}</button>`).join('')}<button class="btn" data-x>إلغاء</button></div>`);
 $('lo').onclick=()=>acts.out();
 document.addEventListener('click',e=>{const b=e.target.closest('.eye');if(!b)return;e.preventDefault();const i=b.previousElementSibling,on=i.type==='password';i.type=on?'text':'password';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'أخفي الرمز':'أظهر الرمز');i.focus()});
 $('br').onchange=e=>openBranch(+e.target.value);
@@ -620,7 +650,7 @@ async function see(w,p,scale){
   return L.flatMap(l=>l.words.map(t=>({s:t.text,x:t.bbox.x0/scale,y:-(l.bbox.y0+l.bbox.y1)/2/scale,w:(t.bbox.x1-t.bbox.x0)/scale,h})));
 }
 let imp=null;
-function choosePdf(){const i=document.createElement('input');i.type='file';i.accept='.pdf,application/pdf';i.onchange=async()=>{
+function choosePdf(){const i=document.createElement('input');i.type='file';i.accept='.pdf,application/pdf';i.hidden=true;document.querySelector('#pick')?.remove();i.id='pick';document.body.append(i);i.onchange=async()=>{
   const bad=m=>show(`<h2>ما زبطت قراءة الملف</h2><p>${m}</p><button class="btn main" data-x style="width:100%">تم</button>`);
   if(!i.files[0])return;show('<h2>بقرأ الملف…</h2><p id="i-m" role="status"></p>');
   try{const pages=await pdfPages(i.files[0]),r=readPages(pages.a),r2=pages.b&&readPages(pages.b);if(!pages.a.flat().length)return bad('الملف فاضي أو صورته مش واضحة.');
