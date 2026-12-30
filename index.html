@@ -294,7 +294,8 @@ const KEYB='shifts-base',KEYS='shifts-session',LS=k=>ses?.branch>1?k+':'+ses.bra
 const nap=ms=>new Promise(r=>setTimeout(r,ms)),saveSes=()=>{try{localStorage.setItem(KEYS,JSON.stringify(ses))}catch{}};
 let base={},busy=false,down=false,tm=0,logs=[]; // base: what the database last had, per week
 async function rpc(fn,a={}){
-  const x=await fetch(API+fn,{method:'POST',headers:{apikey:APIKEY,'Content-Type':'application/json'},body:JSON.stringify(a),signal:AbortSignal.timeout(20000)}),j=await x.json().catch(()=>null);
+  const body=JSON.stringify(a),keepalive=fn==='team_save'&&document.hidden&&new Blob([body]).size<6e4; // lets the save finish after the page closes; browsers refuse it above 64 KB
+  const x=await fetch(API+fn,{method:'POST',headers:{apikey:APIKEY,'Content-Type':'application/json'},body,keepalive,signal:AbortSignal.timeout(20000)}),j=await x.json().catch(()=>null);
   if(!x.ok)throw Object.assign(Error(j?.message||'http '+x.status),{code:j?.message});return j;
 }
 const canon=o=>JSON.stringify(clean(o)),every=()=>({...weeks,[st.start]:st});
@@ -342,8 +343,10 @@ async function poll(){
     down=false;if(!held()){let who='';for(const x of L)if(take(x)&&x.by!==ses.name)who=x.by||'حدا';if(L.length){keep();render()}if(who)toast(who+' عدّل الجدول')}
   }catch(e){if(e.code==='bad_code')return kick();down=true}
   finally{busy=false}
-  net();if(!down&&dirty().length)later(100);
+  net();if(!down&&dirty().length)document.hidden?leave():later(100);
 }
+// Leaving the page: send a waiting edit now, because a hidden page may be paused before the timer ends. If a request is running, its own end sends the edit.
+function leave(){if(!ses||busy||!dirty().length)return;clearTimeout(tm);flush()}
 const when=t=>{const d=new Date(t);return d.toDateString()===new Date().toDateString()?f(d.getHours()+d.getMinutes()/60):d.getDate()+'/'+(d.getMonth()+1)+' '+f(d.getHours()+d.getMinutes()/60)};
 function net(){if(!ses)return;const b=base[st.start];$('net').textContent=down?'ما في اتصال، التعديل محفوظ على جهازك وبنبعت لما يرجع':dirty().length?'بحفظ…':'محفوظ للكل'+(b?.by?'، آخر تعديل: '+b.by+' '+when(b.at):'')}
 function kick(){busy=false;ses=null;try{localStorage.removeItem(KEYS)}catch{}D.open&&D.close();gate('الرمز تغيّر، اكتب الجديد')}
@@ -796,7 +799,7 @@ const acts={
 try{const x=JSON.parse(localStorage.getItem(KEYS));if(x?.code&&x.name)ses={branch:1,...x}}catch{} // before branches, every session was the first one's
 local();day=today();
 if(ses){$('gate').hidden=true;render();net();poll();refresh()}else{render();gate()}
-setInterval(poll,8000);addEventListener('focus',poll);addEventListener('online',poll);document.addEventListener('visibilitychange',poll);
+setInterval(poll,8000);addEventListener('focus',poll);addEventListener('online',poll);document.addEventListener('visibilitychange',()=>document.hidden?leave():poll());
 }
 </script>
 </body></html>
