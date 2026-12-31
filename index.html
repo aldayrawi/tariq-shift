@@ -617,11 +617,11 @@ function span(s,e,ap){ // one shift from two times, whichever way round they wer
 function ranges(t){const out=[];let r;RG.lastIndex=0;
   while(r=RG.exec(t)){if(!r[2]&&!r[5]&&!r[3]&&!r[6]&&t.replace(r[0],'').replace(/[x×*()\s\d]|sup\w*|s/g,''))continue; // "8-17" counts only when it stands alone
     const v=span(hour(r[1],r[2],r[3]||(+r[1]<=12&&r[6]&&+r[1]%12<+r[4]%12?r[6]:'')),hour(r[4],r[5],r[6]),r[3]||r[6]);if(!v)continue;
-    const a=t.slice(r.index+r[0].length).match(/^\s*[x×*]\s*(\d{1,2})(?!\d|:)/),b=t.slice(0,r.index).match(/(?<!\d)(\d{1,2})\s*[x×*]\s*$/);
-    out.push({...v,i:r.index,l:r[0].length,n:Math.min(60,+(a||b)?.[1]||1)})}
+    const c=t.slice(r.index+r[0].length),a=c.match(/^\s*[x×*]\s*(\d{1,2})(?!\d|:)/)||c.match(/^\s*[(\[{]?\s*(\d{1,2})\s*[)\]}]/),b=t.slice(0,r.index).match(/(?<!\d)(\d{1,2})\s*[x×*]\s*$/);
+    out.push({...v,i:r.index,l:r[0].length,n:Math.min(60,+(a||b)?.[1]||1),dim:!a&&/^\s*[(\[{](?!\s*(?:s|d)(?:up|isp)?\w*\s*[)\]}])/.test(c)})}
   return out}
 function readPages(pages){ // pages: [[{s,x,y,w,h}]] -> {shifts:[{wd,date,s,e,r}],odd}
-  const got=[],names=[],rowY=[],title=[];let place='',pg=0,odd=0,cols=null,cur=null,fresh=false,cx=null;
+  const got=[],names=[],rowY=[],title=[];let place='',pg=0,odd=0,dim=0,cols=null,cur=null,fresh=false,cx=null;
   for(const items of pages){pg++;let below=new Map();
     const lines=[];for(const t of items.filter(t=>t.s.trim()).sort((a,b)=>b.y-a.y)){const l=lines[lines.length-1];l&&Math.abs(l.y-t.y)<Math.max(2,t.h*.4)?l.t.push(t):lines.push({y:t.y,t:[t]})}
     for(const l of lines){
@@ -631,11 +631,12 @@ function readPages(pages){ // pages: [[{s,x,y,w,h}]] -> {shifts:[{wd,date,s,e,r}
       const R=[],days=[],loose=[],text=cells.map(c=>c.s).join('  ');
       for(const c of cells){const g=ranges(c.s),mk=marks(c.s);let rest=c.s;
         // a bare 1-3 beside day names is a date, not a shift
-        for(const r of g){R.push({...r,x:g.length>1?c.at(r.i+r.l/2):c.m,c});rest=rest.replace(c.s.slice(r.i,r.i+r.l),' '.repeat(r.l))}
+        for(const r of g){if(r.dim)dim++;R.push({...r,x:g.length>1?c.at(r.i+r.l/2):c.m,c});rest=rest.replace(c.s.slice(r.i,r.i+r.l),' '.repeat(r.l))}
         for(const m of mk)days.push({...m,x:mk.length>1?c.at(m.i+3):c.m});
         for(const m of rest.matchAll(/(?<![\d:.\/])(\d{1,2}):(\d{2})\s*(am|pm|ص|م)?(?![\d:])/g))loose.push({h:hour(m[1],m[2],m[3]),ap:m[3],x:c.at(m.index+2),c});
       }
-      if(!got.length){title.push(...days.filter(d=>d.date).map(d=>d.date));const m=!place&&text&&days.length&&l.t.map(t=>t.s).join(' ').match(/\bat (\S.*)$/);if(m)place=m[1].trim()}
+      if(!got.length){const D=days.some(d=>d.date)?days:marks(cells.map(c=>c.s).join(' ')); // a big heading comes in as separate words
+        title.push(...D.filter(d=>d.date).map(d=>d.date));const m=!place&&text&&D.length&&l.t.map(t=>t.s).join(' ').match(/\bat (\S.*)$/);if(m)place=m[1].trim()}
       const kinds=new Set(days.map(d=>d.wd));
       if(kinds.size>=3&&!R.length&&!loose.length){ // a header row: one column per day
         if(cols&&fresh&&days.some(d=>d.date)!==cols.some(d=>d.date))for(const d of days){const c=cols.reduce((a,b)=>Math.abs(b.x-d.x)<Math.abs(a.x-d.x)?b:a);if(d.date&&!c.date){c.date=d.date;c.wd=d.wd}}
@@ -648,7 +649,7 @@ function readPages(pages){ // pages: [[{s,x,y,w,h}]] -> {shifts:[{wd,date,s,e,r}
         const lead=R.filter(r=>out(r.x)),side=cells.filter(c=>out(c.m)).map(c=>roleOf(c.s)).find(Boolean);
         if(R.length)rowY.push({pg,y:l.y,h:lh});
         for(const c of cells)if(out(c.m)&&!ranges(c.s).length&&/[a-z\u0621-\u064a]{2}/.test(c.s)&&!NOTNAME.test(c.s)){const n=c.raw.replace(/^[^A-Za-z\u0621-\u064a]+|[^A-Za-z\u0621-\u064a.)]+$/g,'').trim(),b=names[names.length-1];if(b&&b.pg===pg&&b.y1-l.y<lh*2.2&&b.y1>l.y)b.n+=' '+n,b.y1=l.y;else if(n.length>2)names.push({pg,n,y:l.y,y1:l.y})}
-        if(!R.length)for(const c of cells){const g=!out(c.m)&&below.get(to(c.m)),k=g&&roleOf(c.s);if(k&&g.y-l.y<lh*3){g.r=k;below.delete(to(c.m))}} // the role written under the time
+        for(const c of cells){if(out(c.m)||R.some(r=>to(r.x)===to(c.m)))continue;const g=below.get(to(c.m)),k=g&&roleOf(c.s);if(k&&g.y-l.y<lh*3){g.r=k;below.delete(to(c.m))}} // the role written under the time; other days may have a time on this same line
         if(lead.length===1&&R.length===1){ // the shift is the row, and each day holds how many
           for(const c of cells)if(/^\d{1,2}$/.test(c.s.trim())&&!out(c.m)){const d=to(c.m);got.push({...lead[0],n:Math.min(60,+c.s),d,r:side||roleOf(lead[0].c.s)||'P'});fresh=false}
         }else for(const r of R){if(out(r.x)){odd++;continue}const k=roleOf(r.c.s)||side,g={...r,d:to(r.x),r:k||'P',y:l.y,pg};got.push(g);if(!k)below.set(g.d,g);fresh=false}
@@ -662,7 +663,7 @@ function readPages(pages){ // pages: [[{s,x,y,w,h}]] -> {shifts:[{wd,date,s,e,r}
   const near=a=>rowY.some(r=>r.pg===a.pg&&Math.abs(r.y-a.y)<r.h*3),people=new Map();
   for(const a of names)if(near(a)&&!people.has(a.n.toLowerCase()))people.set(a.n.toLowerCase(),{...a,sup:false});
   for(const g of got)if(g.r==='S'&&g.pg){const a=[...people.values()].filter(a=>a.pg===g.pg).sort((a,b)=>Math.abs(a.y-g.y)-Math.abs(b.y-g.y))[0];if(a)a.sup=true}
-  return{odd,title,place,names:[...people.values()].map(a=>({n:a.n.slice(0,60),sup:a.sup})),shifts:got.flatMap(g=>Array.from({length:g.n},()=>({wd:g.d.wd,date:g.d.date,s:g.s,e:g.e,r:g.r})))};
+  return{odd,dim,title,place,names:[...people.values()].map(a=>({n:a.n.slice(0,60),sup:a.sup})),shifts:got.flatMap(g=>Array.from({length:g.n},()=>({wd:g.d.wd,date:g.d.date,s:g.s,e:g.e,r:g.r})))};
 }
 const PJ='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
 async function pdfPages(file){
@@ -713,7 +714,7 @@ function choosePdf(){const i=document.createElement('input');i.type='file';i.acc
     else start=empty(st)?st.start:iso(plus(Object.keys(every()).sort().pop(),7));
     const last=plus(start,6),L=r.shifts.filter(x=>!x.date||x.date<=last);const key=x=>x.wd+'|'+rng(x)+'|'+x.r,tally=q=>q.reduce((m,x)=>m.set(key(x),(m.get(key(x))||0)+1),new Map()),A=tally(r.shifts),B=r2&&tally(r2.shifts);
     const unsure=B?[...new Set([...A.keys(),...B.keys()])].filter(k=>A.get(k)!==B.get(k)):[];
-    imp={L,start,odd:r.odd,more:r.shifts.length-L.length,names:r.names,place:r.place,pic:!!r2,unsure:[...new Set(unsure.map(k=>+k[0]))]};imp.add=!!imp.names.length&&!(every()[start]||st).people.length;preview();
+    imp={L,start,odd:r.odd,dim:Math.max(r.dim,r2?.dim||0),more:r.shifts.length-L.length,names:r.names,place:r.place,pic:!!r2,unsure:[...new Set(unsure.map(k=>+k[0]))]};imp.add=!!imp.names.length&&!(every()[start]||st).people.length;preview();
   }catch(e){console.error(e);bad(e?.name==='PasswordException'?'الملف عليه كلمة سر.':'تأكد إنه PDF سليم وإنه في نت، وجرب كمان مرة.')}
 };i.click()}
 const empty=S=>!S.people.length&&!S.days.some(d=>d.length);
@@ -721,7 +722,7 @@ const impDays=()=>{const w=plus(imp.start,0).getDay(),d=Array.from({length:7},()
 function preview(){
   const d=impDays(),old=every()[imp.start],on=old?old.days.flat().filter(x=>x.p).length:0,none=d.filter(a=>!a.length).length;
   show(`<h2>الشفتات اللي بالملف</h2><div class="col"><label>أول يوم بالأسبوع<input id="i-s" type="date" value="${imp.start}"></label></div><p style="margin:10px 0">${imp.L.length} شفت، ${num(hours(imp.L))} ساعة. قارنهم بالملف قبل ما توافق.${imp.place?` المكان بالملف: <b><bdi>${esc(imp.place)}</bdi></b>`:''}</p>
-  ${[imp.unsure.length&&'قرأت الصورة مرتين، وفي أوقات طلعت مختلفة. دقق هالأيام: '+imp.unsure.sort((a,b)=>(a+1)%7-(b+1)%7).map(d=>WD[d]).join('، ')+'.',imp.more&&'الملف فيه أكثر من أسبوع، أخذت أول أسبوع بس.',imp.odd&&'في '+imp.odd+' أوقات بالملف ما عرفت لأي شفت، فما انحسبت.',none&&'في '+none+' أيام بدون شفتات.',old?.days.flat().length&&'هالأسبوع موجود، وشفتاته رح تتبدل باللي بالملف'+(on?'، وبروح توزيع '+on+' شفت':'')+'. الموظفين بضلوا.'].filter(Boolean).map(m=>`<p style="color:var(--bad);font-weight:500">${m}</p>`).join('')}
+  ${[imp.unsure.length&&'قرأت الصورة مرتين، وفي أوقات طلعت مختلفة. دقق هالأيام: '+imp.unsure.sort((a,b)=>(a+1)%7-(b+1)%7).map(d=>WD[d]).join('، ')+'.',imp.more&&'الملف فيه أكثر من أسبوع، أخذت أول أسبوع بس.',imp.dim&&'في '+imp.dim+' شفتات عدد موظفينها بين القوسين مش واضح، فانحسبت واحد. دققها.',imp.odd&&'في '+imp.odd+' أوقات بالملف ما عرفت لأي شفت، فما انحسبت.',none&&'في '+none+' أيام بدون شفتات.',old?.days.flat().length&&'هالأسبوع موجود، وشفتاته رح تتبدل باللي بالملف'+(on?'، وبروح توزيع '+on+' شفت':'')+'. الموظفين بضلوا.'].filter(Boolean).map(m=>`<p style="color:var(--bad);font-weight:500">${m}</p>`).join('')}
   <ul>${d.map((a,i)=>{const g=new Map();for(const x of a){const k=rng(x)+TAG[x.r];g.set(k,(g.get(k)||0)+1)}const t=plus(imp.start,i);
     return`<li><details><summary><b>${WD[t.getDay()]} ${t.getDate()}/${t.getMonth()+1}</b>: ${a.length} شفت، ${num(hours(a))} ساعة</summary>${[...g].map(([k,n])=>`<div><bdi class="ltr">${k}</bdi>${n>1?' × '+n:''}</div>`).join('')}</details></li>`}).join('')}</ul>
   ${imp.names.length?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="i-p" style="width:22px;min-height:22px;flex:none" ${imp.add?'checked':''}>ضيف أسماء الموظفين من الملف (${imp.names.length})، بدون توزيع</label><details style="margin:4px 0 12px"><summary>شوف الأسماء</summary>${imp.names.map(p=>`<div><bdi>${esc(p.n)}</bdi>${p.sup?' · Supervisor':''}</div>`).join('')}</details>`:''}
