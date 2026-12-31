@@ -489,6 +489,7 @@ D.addEventListener('click',e=>{
   else if(d.print)paper(day<7);
   else if(d.act)acts[d.act](b);
   else if(d.copy)copy();
+  else if(d.dup){D.close();dup()}
   else if(d.go){D.close();day=+d.go;render()}
 });
 $('fill').onclick=()=>show(`<h2>وزّع الشفتات الفاضية</h2><p>بعبّي الفاضي بس وما بغير اللي حطيته. بحترم أيام الأوف و11 ساعة راحة، وبقرّب الساعات من بعض.</p><div class="col">${day<7?`<button class="btn main" data-fill="day">يوم ${DAYS[day][0]}</button>`:''}<button class="btn ${day<7?'':'main'}" data-fill="week">كل الأسبوع</button>${day<7?`<button class="btn danger" data-clear="day">فضّي يوم ${DAYS[day][0]}</button>`:''}<button class="btn danger" data-clear="week">فضّي كل الأسبوع</button><button class="btn" data-x>إلغاء</button></div>`);
@@ -515,8 +516,12 @@ $('board').addEventListener('input',e=>{if(e.target.id==='wq'){wq=e.target.value
 $('tray').addEventListener('click',e=>{if(skip)return;if(e.target.closest('[data-team]'))return team();if(e.target.closest('#offb'))return offs(sel);const b=e.target.closest('[data-p]');if(b){sel=sel===b.dataset.p?null:b.dataset.p;render()}});
 $('board').addEventListener('click',e=>{if(skip)return;
   const ed=e.target.closest('[data-ed]');if(ed)return edit(ed.dataset.ed);if(e.target.id==='add')return edit();
-  if(e.target.id==='cp'){change(()=>{st.days=st.days.map((d,i)=>i===day?d:st.days[day].map((x,k)=>({...x,id:'c'+i+'k'+k+Date.now().toString(36),p:null})))});return toast('انتسخت الشفتات لكل الأيام، بتقدر تعمل تراجع')}
+  if(e.target.id==='cp'){ // copying empties the other days, so ask first when people are already placed there
+    const n=st.days.flatMap((d,i)=>i===day?[]:d.filter(x=>x.p)).length;if(!n)return dup();
+    return show(`<h2>انسخ شفتات يوم ${DAYS[day][0]} لكل الأيام؟</h2><p>${n===1?'في شفت واحد موزع بباقي الأيام، ورح ينشال الموظف منه':n===2?'في شفتين موزعين بباقي الأيام، ورح ينشالوا الموظفين منهم':`في ${n} ${n%100>2&&n%100<11?'شفتات موزعة':'شفت موزع'} بباقي الأيام، ورح ينشالوا الموظفين منهم`}. يوم ${DAYS[day][0]} بضل زي ما هو.</p><div class="col"><button class="btn danger" data-dup="1">انسخ وشيل التوزيع</button><button class="btn" data-x autofocus>إلغاء</button></div>`)}
   const s=e.target.closest('[data-slot]');if(!s)return;if(sel)place(sel,s.dataset.slot);else edit(s.dataset.slot)});
+
+function dup(){change(()=>{st.days=st.days.map((d,i)=>i===day?d:st.days[day].map((x,k)=>({...x,id:'c'+i+'k'+k+Date.now().toString(36),p:null})))});toast('انتسخت الشفتات لكل الأيام، بتقدر تعمل تراجع')}
 
 // ---- auto fill
 function attempt(S,ds,rnd){
