@@ -753,6 +753,7 @@ function settings(){show(`<h2>الإعدادات</h2><div class="col">
   <p style="margin:12px 0 0;font-size:14px">الجدول مشترك: كل اللي معه رمز الفرع بشوف نفس الجدول، وأي تعديل بوصل للكل خلال ثواني.</p>`)}
 function caps(){show(`<h2>الساعات المسموحة</h2><p>كم ساعة مسموح توزع كل يوم؟ الأرقام المبدئية من مجموع ساعات الجدول الأصلي.</p><div class="two">${DAYS.map((d,i)=>`<label>${d[0]}<input id="c${i}" type="number" inputmode="decimal" min="0" step="0.5" value="${st.caps[i]}"></label>`).join('')}</div><br><div class="col"><button class="btn main" data-act="caps">احفظ</button><button class="btn" data-x>إلغاء</button></div>`)}
 function team(){show(`<h2>الموظفين</h2><div class="col"><label>ضيف أسماء، كل اسم بسطر<textarea id="t-n" rows="3"></textarea></label><button class="btn main" data-act="addp">ضيف</button></div><br>${PEOPLE.map((p,i)=>`<div class="pl"><input data-ren="${i}" value="${esc(p.n)}" maxlength="60" aria-label="الاسم"><label><input type="checkbox" data-sup="${i}" ${p.sup?'checked':''}>Supervisor</label><button class="danger" data-act="delp" data-i="${i}" aria-label="احذف ${esc(p.n)}">✕</button></div>`).join('')}<br><button class="btn main" data-x style="width:100%">تم</button>`)}
+const drop=n=>change(()=>{st.people=st.people.filter(p=>p.n!==n);st.days.flat().forEach(x=>{if(x.p===n)x.p=null});delete st.off[n]}); // by name, because places in the list can move
 D.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(t.id==='i-p'){imp.add=t.checked;return}
   if(t.id==='i-s'){if(/^\d{4}-\d\d-\d\d$/.test(t.value)){imp.start=t.value;preview()}else t.value=imp.start;return}
@@ -770,7 +771,10 @@ const acts={
   keep(){ses.name=$('s-n').value.trim()||ses.name;try{localStorage.setItem(KEYS,JSON.stringify(ses))}catch{}change(()=>{st.team=$('s-t').value.trim();st.site=$('s-p').value.trim()});D.close()},
   team,capd:()=>caps(),
   addp(){const L=$('t-n').value.split('\n').map(x=>x.trim().slice(0,60)).filter(Boolean);change(()=>{for(const n of L)if(!st.people.some(p=>p.n===n))st.people.push({n,pref:null,fri:0,run:0,sup:false})});team()},
-  delp(b){change(()=>{const[p]=st.people.splice(+b.dataset.i,1);st.days.flat().forEach(x=>{if(x.p===p.n)x.p=null});delete st.off[p.n]});team()},
+  delp(b){ // deleting empties the person's shifts, so ask first when there are any in the open week
+    const p=st.people[+b.dataset.i];if(!p)return team();const k=shiftsOf(p.n).length;if(!k){drop(p.n);return team()}
+    show(`<h2>احذف <bdi>${esc(p.n)}</bdi>؟</h2><p>عنده ${k===1?'شفت واحد بهالأسبوع، ورح يصير فاضي':k===2?'شفتين بهالأسبوع، ورح يصيروا فاضيين':`${k} ${k%100>2&&k%100<11?'شفتات':'شفت'} بهالأسبوع، ورح يصيروا فاضيين`}. باقي الأسابيع ما بتتغير.</p><div class="col"><button class="btn danger" data-act="delok" data-n="${esc(p.n)}">${k===1?'احذف وفضّي شفته':'احذف وفضّي شفتاته'}</button><button class="btn" data-act="team">إلغاء</button></div>`);D.querySelector('[data-act=team]').focus()},
+  delok(b){drop(b.dataset.n);D.close();toast('انحذف الموظف، بتقدر تعمل تراجع')},
   next(){const a=plus(st.start,7),b=plus(st.start,13);show(`<h2>أسبوع جديد</h2><p>من <b>${a.getDate()}/${a.getMonth()+1}</b> لـ <b>${b.getDate()}/${b.getMonth()+1}</b>، بنفس الموظفين والشفتات والساعات المسموحة، وبدون توزيع.</p><p>هالأسبوع بضل محفوظ، وبترجعله من القائمة اللي فوق.</p><div class="col"><button class="btn main" data-act="roll">اعمل الأسبوع</button><button class="btn" data-x>إلغاء</button></div>`)},
   caps(){change(()=>{st.caps=st.caps.map((c,i)=>{const v=parseFloat($('c'+i).value);return v>=0?v:c})});D.close()},
   roll(){const nx=iso(plus(st.start,7));if(weeks[nx]){D.close();open(nx);return toast('هالأسبوع موجود من قبل، فتحته')}
