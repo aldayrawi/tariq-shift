@@ -92,6 +92,7 @@ thead th{background:#000;color:#fff}
 .name{position:sticky;inset-inline-start:0;background:var(--bg);width:120px;font-weight:700}
 thead .name{background:#000}tfoot td{font-weight:700;border-top:1.5px solid var(--ink)}
 td.bad{color:var(--bad);font-weight:700}td i{font-style:normal;color:var(--mut)}
+.one{min-width:0;font-size:16px}.one caption{text-align:start;font-size:18px;font-weight:700;padding:4px 6px 8px;overflow-wrap:anywhere}.one th,.one td{padding:11px 6px}.one th{width:42%;font-weight:500}.one [aria-current] span{display:inline-block;margin-inline-start:-6px;padding:0 6px;border-radius:99px;background:var(--ink);color:var(--bg)}
 </style>
 <main id="board"></main>
 
@@ -264,9 +265,17 @@ function week(){
   // Only the table is redrawn, so typing in the search box and the sideways scroll survive an update from another device.
   if(!$('wt'))$('board').innerHTML='<input id="wq" type="search" placeholder="دوّر على موظف" aria-label="دوّر على موظف بجدول الأسبوع" autocomplete="off"><p id="wn" role="status"></p><div class="scroll" id="wt"></div>';
   const k=wq.trim().toLowerCase(),L0=PEOPLE.filter(p=>p.n.toLowerCase().includes(k));
-  $('wq').hidden=!PEOPLE.length;$('wn').textContent=!k||!PEOPLE.length?'':L0.length?'المجاميع تحت للفريق كله':'ما في موظف بهالاسم';
+  const one=k&&L0.length===1&&slim.matches; // on a phone, one person's week is a list that fits the screen
+  $('wq').hidden=!PEOPLE.length;$('wn').textContent=!k||!PEOPLE.length?'':one?'امسح البحث عشان يرجع جدول الكل':L0.length?'المجاميع تحت للفريق كله':'ما في موظف بهالاسم';
+  if(one)return $('wt').innerHTML=mine(L0[0].n);
   $('wt').innerHTML=`<table><thead><tr><th class="name">الموظف</th>${DAYS.map(d=>`<th>${d[0]}</th>`).join('')}<th>الساعات</th></tr></thead><tbody>${L0.map(p=>{const L=shiftsOf(p.n);
     return `<tr><td class="name"><bdi>${esc(p.n)}</bdi></td>${DAYS.map((_,i)=>{const c=L.filter(x=>x.d===i);return `<td class="${c.some(x=>W[i+x.id]&&!isSeen(i,x))?'bad':''}">${c.length?c.map(x=>`<bdi>${rng(x)}</bdi>${TAG[x.r]}`).join('<br>'):'<i>أوف</i>'}</td>`}).join('')}<td><b>${num(hours(L))}</b></td></tr>`}).join('')}</tbody><tfoot>${[['الشفتات',h=>h.n],['الساعات',h=>num(h.all)],['المسموح',h=>num(h.cap)],['ضايل',h=>num(h.cap-h.done)]].map(([t,g])=>`<tr><td class="name">${t}</td>${DAYS.map((_,i)=>{const h=dayH(i);return`<td class="${t==='ضايل'&&h.cap<h.done?'bad':''}"><bdi>${g(h)}</bdi></td>`}).join('')}<td><bdi>${g(weekH())}</bdi></td></tr>`).join('')}</tfoot></table>`;
+}
+const slim=matchMedia('(max-width:619px)');slim.addEventListener('change',()=>{if(day===7)week()});
+function mine(n){
+  const L=shiftsOf(n),td=now();
+  return `<table class="one"><caption><bdi>${esc(n)}</bdi></caption><tbody>${DAYS.map((d,i)=>{const c=L.filter(x=>x.d===i);
+    return `<tr><th scope="row" ${i===td?'aria-current="date"':''}><span>${d[0]} <bdi>${d[1]}</bdi></span></th><td class="${c.some(x=>W[i+x.id]&&!isSeen(i,x))?'bad':''}">${c.length?c.map(x=>`<bdi>${rng(x)}</bdi>${x.r==='P'?'':' '+ROLE[x.r]}`).join('<br>'):'<i>أوف</i>'}</td></tr>`}).join('')}</tbody><tfoot><tr><td>مجموع الساعات</td><td>${num(hours(L))}</td></tr></tfoot></table>`;
 }
 function tray(){
   if(day===7)return;
